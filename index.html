@@ -152,6 +152,32 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
 #scen details{margin:10px 0 0;font-size:14px}
 #scen summary{cursor:pointer}
 @media (max-width:900px){#scen{margin-left:0}}
+
+/* v15 (Nov 26): readable on a phone - darker text, picked team stands out, dead bets readable, scenario tables fit */
+:root{--mut:#3f4d5e}
+.tr{color:#1f2d3d;font-weight:600}
+.tr.lead{color:var(--ink);font-weight:800}
+.nb{color:#0b5cad;font-weight:600}
+.gs{color:#1f2d3d}
+.sbh{color:#1f2d3d}
+.pl{font-weight:800;font-size:16px;color:#0d1b2a}
+.mk{font-size:13px;color:#33414f}
+.st{background:#dfe5ec;color:#16202b;font-size:12px}
+.prog{color:#33414f}
+.cf{color:#33414f}
+.card.lost{opacity:1;background:#f1f3f5}
+.card.lost .pl{color:#33414f}
+.card.lost .ch{background:#e6e9ed}
+.sfin{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.sfg{background:#f1f3f5;border:1px solid var(--line);border-radius:6px;padding:4px 10px;color:#1f2d3d}
+.scbox{overflow-x:auto}
+@media (max-width:600px){
+  .stbl{width:100%;font-size:13px}
+  .stbl th,.stbl td{padding:6px 6px}
+  .stbl th{font-size:11px}
+  .sgl{width:100%}
+  html,body{overflow-x:hidden}
+}
 </style>
 </head>
 <body>
@@ -2797,7 +2823,6 @@ function render() {
 
   $('note').textContent = (later ? later + ' open bets with a Week ' + (CURRENT_WEEK + 1) + ' leg are left out of this tracker. ' : '') +
     '' +
-    (S.collapsed ? S.collapsed + ' collapsed bet(s) in the paste were skipped. ' : '') +
     (S.custom ? 'Using a paste you entered in this browser, not the original file.' : '');
 
   // ---- scenario: pick winners of the games still open, see which bets win
@@ -2806,9 +2831,11 @@ function render() {
   function pbtn(k, tm) { return '<button data-pk="' + esc(k + '~' + tm) + '" class="' + (S.pick[k] === tm ? 'on' : '') + '">' + esc(nick(tm)) + '</button>'; }
   function grp(title, live) {
     var ks = og.filter(function (k) { return (S.games[k].state === 'in') === live; });
-    return ks.length ? '<div class="sg"><span class="sgl">' + title + '</span>' + ks.map(function (k) { var g = S.games[k]; return '<span class="sgm">' + pbtn(k, g.away) + pbtn(k, g.home) + '</span>'; }).join('') + '</div>' : '';
+    return ks.length ? '<div class="sg">' + (title ? '<span class="sgl">' + title + '</span>' : '') + ks.map(function (k) { var g = S.games[k]; return '<span class="sgm">' + pbtn(k, g.away) + pbtn(k, g.home) + '</span>'; }).join('') + '</div>' : '';
   }
   function needOf(b) { return b.legs.filter(function (l) { return l.st.code !== 'won' && l.st.code !== 'push'; }); }
+  var fg = gs.filter(function (k) { return S.games[k].state === 'post'; });
+  var fin = fg.length ? '<div class="sfin"><span class="sgl">Finished games</span>' + fg.map(function (k) { var g = S.games[k], aw = g.awayScore > g.homeScore, hw = g.homeScore > g.awayScore; return '<span class="sfg">' + (aw ? '<b>' : '') + esc(nick(g.away)) + ' ' + g.awayScore + (aw ? '</b>' : '') + ' @ ' + (hw ? '<b>' : '') + esc(nick(g.home)) + ' ' + g.homeScore + (hw ? '</b>' : '') + '</span>'; }).join('') + '</div>' : '';
   var nPick = Object.keys(S.pick).length, sw = [], so = [], sl = [];
   scope.filter(function (b) { return b.status === 'open'; }).forEach(function (b) {
     var lose = false, all = true;
@@ -2826,11 +2853,11 @@ function render() {
   function sdet(key, label, bl) {
     return bl.length ? '<details data-sec="' + key + '"' + (S.sec[key] ? ' open' : '') + '><summary><b>' + label + ': ' + bl.length + ' bet' + (bl.length === 1 ? '' : 's') + ' · ' + usd(tsum(bl, 'payout')) + '</b></summary>' + stbl(bl) + '</details>' : '';
   }
-  $('scen').innerHTML = og.length ? '<div class="scbox"><div class="sch">Scenario <small>click the teams you want to assume win</small>' + (nPick ? '<button data-pk="clear">Clear</button>' : '') + '</div>' +
-    grp('Assume (in progress)', true) + grp('Scenario (not started)', false) +
+  $('scen').innerHTML = (og.length || fg.length) ? '<div class="scbox"><div class="sch">Scenario <small>click the teams you want to assume win</small>' + (nPick ? '<button data-pk="clear">Clear</button>' : '') + '</div>' +
+    grp('Games in progress', true) + grp('', false) +
     (nPick ? '<div class="scr"><b>Win: ' + sw.length + ' bet' + (sw.length === 1 ? '' : 's') + ' · ' + usd(tsum(sw, 'payout')) + '</b></div>' + (sw.length ? stbl(sw) : '') +
       sdet('sopen', 'Not decided by your picks (each still needs a game you have not picked)', so) + sdet('slose', 'Lose', sl)
-      : '<div class="scr mut">Nothing picked yet.</div>') + '</div>' : '';
+      : '<div class="scr mut">Nothing picked yet.</div>') + fin + '</div>' : '';
 
   var list = S.bets.filter(visible);
   var rank = { open: 0, won: 1, lost: 2 };
@@ -2911,7 +2938,7 @@ $('applyPaste').addEventListener('click', function () {
   try { localStorage.setItem(LS_ADD, JSON.stringify(list)); } catch (e) {}
   loadBets(); render();
   var nw = S.bets.length - before;
-  $('pasteMsg').textContent = nw + ' new bet' + (nw === 1 ? '' : 's') + ' added to the ' + before + ' already here' + (p.bets.length - nw ? '; ' + (p.bets.length - nw) + ' were already here and skipped' : '') + '. Total now ' + S.bets.length + '.';
+  $('pasteMsg').textContent = nw + ' new bet' + (nw === 1 ? '' : 's') + ' added to the ' + before + ' already here' + (p.bets.length - nw ? '; ' + (p.bets.length - nw) + ' were already here and skipped' : '') + '. Total now ' + S.bets.length + '.' + (p.collapsed ? ' ' + p.collapsed + ' bet' + (p.collapsed === 1 ? '' : 's') + ' in this paste could not be read and ' + (p.collapsed === 1 ? 'was' : 'were') + ' skipped.' : '');
   $('newpaste').value = '';
 });
 $('resetPaste').addEventListener('click', function () {
