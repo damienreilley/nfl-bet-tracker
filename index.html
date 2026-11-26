@@ -1,0 +1,2929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFL Week 12 - LIVE Bet Tracker</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#0d1b2a;--mut:#5b6b7d;--line:#dfe5ec;--blue:#1381e0;--green:#128a3e;--red:#c62828;--amber:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 "Segoe UI",system-ui,Arial,sans-serif}
+header{background:#0c2a4d;color:#fff;padding:8px 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;position:sticky;top:0;z-index:5}
+h1{font-size:17px;margin:0}
+#live{font-size:12px;display:flex;align-items:center;gap:6px}
+#dot{width:9px;height:9px;border-radius:50%;background:#7f8c9b;display:inline-block}
+#dot.ok{background:#35d07f;animation:pulse 1.6s infinite}
+#dot.bad{background:#ff6b6b}
+@keyframes pulse{50%{opacity:.35}}
+button,select{font:inherit;border:1px solid #b9c4d0;background:#fff;color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#tiles{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-width:104px}
+.tile b{display:block;font-size:19px}
+.tile span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+#strip{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0}
+.gm{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:12px;display:flex;flex-direction:column;gap:3px}
+.gm.sel{outline:3px solid var(--blue)}
+.gm small{color:var(--mut)}
+#controls{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px 0;font-size:13px}
+#controls label{display:flex;align-items:center;gap:5px}
+#note{padding:6px 12px 0;font-size:12px;color:var(--mut)}
+#err{margin:8px 12px 0;padding:6px 10px;background:#fdecea;border:1px solid #f1b0ab;border-radius:6px;color:#8a1c1c;display:none}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;padding:10px 12px 30px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:8px;overflow:hidden}
+.card.won{border-top-color:var(--green)}
+.card.lost{border-top-color:var(--red);opacity:.55}
+.card.risk{border-top-color:var(--amber)}
+.ch{display:flex;justify-content:space-between;align-items:baseline;padding:8px 10px 2px;font-weight:700;font-size:15px}
+.ch .od{color:var(--blue)}
+.cs{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:0 10px 7px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
+.badge{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff;background:var(--blue)}
+.badge.won{background:var(--green)}.badge.lost{background:var(--red)}.badge.risk{background:var(--amber)}.badge.tag{background:#6b7785}
+.leg{display:flex;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line)}
+.ico{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid #9aa7b5;color:#9aa7b5;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.s-won .ico{background:var(--green);border-color:var(--green);color:#fff}
+.s-lost .ico{background:var(--red);border-color:var(--red);color:#fff}
+.s-winning .ico{border-color:var(--green);color:var(--green)}
+.s-losing .ico{border-color:var(--red);color:var(--red)}
+.s-tied .ico,.s-push .ico{border-color:var(--amber);color:var(--amber)}
+.lb{flex:1;min-width:0}
+.pk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pk .od{font-weight:600}
+.lab{margin-left:auto;font-size:11px;font-weight:700;color:var(--mut);white-space:nowrap}
+.s-won .lab,.s-winning .lab{color:var(--green)}
+.s-lost .lab,.s-losing .lab{color:var(--red)}
+.s-tied .lab,.s-push .lab{color:var(--amber)}
+.mk{font-size:11px;color:var(--mut)}
+.gl{font-size:12px;margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.dt{color:var(--mut);margin-left:6px}
+.chip{display:inline-block;border-radius:4px;padding:1px 6px;font-weight:700;font-size:12px;white-space:nowrap;border:1px solid rgba(0,0,0,.25)}
+.pk .chip{font-size:13px;padding:2px 7px}
+.cf{display:flex;justify-content:space-between;padding:7px 10px;font-size:11px;color:var(--mut)}
+.cf b{display:block;font-size:14px;color:var(--ink)}
+.cf div:last-child{text-align:right}
+.pl{padding:0 10px 7px;font-size:11px;color:var(--mut)}
+details{margin:10px 12px 0;font-size:13px}
+textarea{width:100%;height:120px;margin:6px 0;font:12px Consolas,monospace}
+#empty{padding:30px;color:var(--mut)}
+
+/* v3: same look as the TNF / Colts-Texans trackers */
+#tiles,#controls,#note,#err,#cards,details.paste{max-width:1400px;margin-left:auto;margin-right:auto}
+#strip{display:none}
+#tiles{font-size:14px;gap:4px 18px;color:var(--mut);padding-top:14px}
+#tiles b{font-size:16px;color:var(--ink)}
+#controls{font-size:12px;color:var(--mut)}
+#cards{display:block;padding:4px 12px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;align-items:start;margin:12px 0 22px}
+details.sec>summary{font-size:18px;font-weight:700;cursor:pointer;padding:12px 0 6px;border-bottom:2px solid var(--line)}
+details.sec>summary small{font-weight:400;color:var(--mut);font-size:13px;margin-left:10px}
+.card,.card.risk,.card.won,.card.lost{border:1px solid var(--line);border-radius:12px}
+.card.won{box-shadow:0 0 0 2px var(--green) inset}
+.card.lost{opacity:.6}
+.ch{display:flex;flex-wrap:wrap;align-items:baseline;padding:10px 13px 8px;background:#f6f8fa;border-bottom:1px solid var(--line);font-size:15px}
+.ch .od{color:var(--ink)}
+.prog{width:100%;font-size:12px;font-weight:400;color:var(--mut)}
+.leg{display:grid;grid-template-columns:4px 1fr auto;gap:10px;align-items:center;padding:8px 13px;border-bottom:0}
+.stripe{width:4px;align-self:stretch;border-radius:3px;background:#c3ccd6}
+.s-won .stripe,.s-winning .stripe{background:var(--green)}
+.s-lost .stripe,.s-losing .stripe{background:var(--red)}
+.s-tied .stripe,.s-push .stripe{background:var(--amber)}
+.pl{font-weight:600;font-size:14px;padding:0;color:var(--ink)}
+.mk{font-size:12px;color:var(--mut)}
+.st{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:#eceff3;color:#5b6b7d;white-space:nowrap}
+.s-won .st,.s-winning .st{background:#e4f4ea;color:var(--green)}
+.s-lost .st,.s-losing .st{background:#fae6e2;color:var(--red)}
+.s-tied .st,.s-push .st{background:#fbf1d9;color:var(--amber)}
+.cf{border-top:1px solid var(--line);background:#f6f8fa;padding:8px 13px;font-size:12px;align-items:baseline}
+.cf b{display:inline;font-size:14px}
+details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
+
+/* v4: games column, filters, sorts, game select */
+#strip{display:block;position:fixed;left:0;top:50px;bottom:0;width:262px;overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:8px 10px 20px;z-index:4}
+#tiles,#controls,#note,#err,#cards,details.paste{max-width:1400px;margin-left:274px;margin-right:0}
+.sbh{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:4px 2px 8px}
+.gm{display:flex;flex-direction:row;align-items:center;gap:8px;padding:8px 8px;margin-bottom:6px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px}
+.gm:hover{background:#f6f8fa}
+.gm.sel{outline:0;border-color:var(--blue);background:#e8f2fd;box-shadow:0 0 0 2px var(--blue) inset}
+.gt{flex:1;min-width:0}
+.tr{display:flex;align-items:baseline;gap:6px;padding:1px 0;color:var(--mut)}
+.tr.lead{color:var(--ink);font-weight:700}
+.tn{white-space:nowrap}
+.nb{flex:1;font-size:11px;font-weight:400;color:var(--blue);white-space:nowrap}
+.ts{font-weight:700;min-width:18px;text-align:right}
+.gs{flex:0 0 74px;font-size:11px;color:var(--mut);border-left:1px solid var(--line);padding-left:8px}
+.gs.in{color:var(--red);font-weight:700}
+#controls{font-size:13px;color:var(--ink);gap:6px 10px}
+.selbox{border:2px solid var(--blue);border-radius:12px;background:#e8f2fd;padding:4px 14px 2px;margin:10px 0 18px}
+.selh{font-size:18px;font-weight:700;padding:10px 0 2px;display:flex;align-items:center;gap:12px}
+.subh{font-size:15px;padding:10px 0 0}
+.subh small{color:var(--mut);margin-left:10px;font-size:13px}
+.selbox .grid{margin:10px 0 14px}
+.leg.hl{background:#fff3bf;box-shadow:0 0 0 2px #e0b400 inset;border-radius:6px}
+.leg.hl .pl{font-size:15px}
+@media (max-width:900px){#strip{position:static;width:auto;border-right:0}#tiles,#controls,#note,#err,#cards,details.paste{margin-left:0}}
+
+/* v6: sort buttons */
+#controls{row-gap:8px}
+.sl{margin-left:14px}
+.brk{flex-basis:100%;height:0}
+
+/* v8: one active list, Upcoming, add-bets */
+.sech{font-size:18px;font-weight:700;padding:12px 0 6px;border-bottom:2px solid var(--line)}
+.sech small{font-weight:400;color:var(--mut);font-size:13px;margin-left:10px}
+
+/* v11: scenario panel */
+#scen{max-width:1400px;margin-left:274px;padding:0 12px}
+.scbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:10px 0 4px}
+.sch{font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px}
+.sch small{font-weight:400;font-size:13px;color:var(--mut)}
+.sg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;font-size:13px}
+.sgl{width:170px;color:var(--mut)}
+.sgm{display:inline-flex;gap:0}
+.sgm button{border-radius:0;margin-left:-1px}
+.sgm button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.sgm button:last-child{border-radius:0 6px 6px 0}
+.scr{margin-top:12px;font-size:16px}
+.scr.mut{color:var(--mut);font-size:13px}
+.stbl{border-collapse:collapse;margin-top:6px;font-size:14px;font-variant-numeric:tabular-nums}
+.stbl th{background:#f6f8fa;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.stbl th,.stbl td{padding:5px 16px;text-align:right;border-bottom:1px solid var(--line)}
+.stbl .l{text-align:left}
+.stbl tr.tot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+#scen details{margin:10px 0 0;font-size:14px}
+#scen summary{cursor:pointer}
+@media (max-width:900px){#scen{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>NFL Week 12 &mdash; LIVE Bet Tracker</h1>
+  <div id="live"><span id="dot"></span><span id="upd">Loading live scores&hellip;</span></div>
+</header>
+<div id="err"></div>
+<div id="tiles"></div>
+<div id="strip"></div>
+<div id="controls"></div>
+<div id="note"></div>
+<div id="scen"></div>
+<main id="cards"></main>
+<details class="paste"><summary>Add bets: paste the FanDuel text for new bets. They are added to the bets already here.</summary>
+  <textarea id="newpaste" placeholder="Paste new FanDuel bets here"></textarea>
+  <button id="applyPaste">Add these bets</button> <button id="resetPaste">Remove the bets I pasted in</button>
+  <span id="pasteMsg"></span>
+</details>
+
+<script type="text/plain" id="paste">Fanduel open Bets NFL WEEK 11 TO 12
+
+
+
+Pennsylvania Open
+
+
+  
+Bets placed in:
+Pennsylvania
+Same Game Parlay™
++482
++626
+profit boost
+30%
+Green Bay Packers Moneyline, Jordan Love 2+ Passing Touchdowns Jordan Love - Alt Passing TDs, Matthew Stafford 225+ Yards Matthew Stafford - Alt Passing Yds
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+Box Score
+
+Play-by-play
+
+Go to event
+
+
+Green Bay Packers
+Moneyline
+
+Jordan Love 2+ Passing Touchdowns
+Jordan Love - Alt Passing TDs
+1
+2
+
+Matthew Stafford 225+ Yards
+Matthew Stafford - Alt Passing Yds
+91
+225
+$0.33
+TOTAL WAGER
+$2.40
+TOTAL PAYOUT
+Cash out $0.32
+
+Reuse
+
+Share
+BET ID: us-pa:01m8aqb34nfnrs1y6h34vtdcbs
+PLACED: 11/25/2026 8:25PM ET
+3 leg parlay
++914
+Green Bay Packers Moneyline, Detroit Lions Moneyline, Buffalo Bills Moneyline
+
+Green Bay Packers
++200
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Detroit Lions
++104
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-152
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+$0.09
+TOTAL WAGER
+$0.91
+TOTAL PAYOUT
+Cash out $0.08
+
+Reuse
+
+Share
+BET ID: us-pa:01m8aq6456e6htf5pwnher0nd1
+PLACED: 11/25/2026 8:23PM ET
+4 leg parlay
++754
+Los Angeles Rams Moneyline, Chicago Bears Moneyline, Dallas Cowboys Moneyline, Kansas City Chiefs Moneyline
+
+Los Angeles Rams
+-142
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Chicago Bears
+-122
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Dallas Cowboys
+-480
+Moneyline
+Philadelphia Eagles @ Dallas Cowboys
+Thu 4:30pm ET
+
+Kansas City Chiefs
++128
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+$0.11
+TOTAL WAGER
+$0.94
+TOTAL PAYOUT
+Cash out $0.09
+
+Reuse
+
+Share
+BET ID: us-pa:01m8a9mk0venqr8py7rrq8nrhw
+PLACED: 11/25/2026 4:26PM ET
+4 leg parlay
++4283
+Green Bay Packers Moneyline, San Francisco 49ers Moneyline, Arizona Cardinals Moneyline, Las Vegas Raiders Moneyline
+
+Green Bay Packers
++120
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+San Francisco 49ers
+-144
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Arizona Cardinals
++300
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Las Vegas Raiders
++194
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$4.38
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m8a9ks7he6qb4mc1pz3ar1rg
+PLACED: 11/25/2026 4:25PM ET
+5 leg parlay
++10517
+Green Bay Packers Moneyline, Pittsburgh Steelers Moneyline, Miami Dolphins Moneyline, San Francisco 49ers Moneyline, Arizona Cardinals Moneyline
+
+Green Bay Packers
++120
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Pittsburgh Steelers
++158
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins
++176
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+San Francisco 49ers
+-144
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Arizona Cardinals
++300
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+$0.10
+TOTAL WAGER
+$10.62
+TOTAL PAYOUT
+Cash out $0.05
+
+Reuse
+
+Share
+BET ID: us-pa:01m8a9kaxmexht5tncm2mp0pqn
+PLACED: 11/25/2026 4:25PM ET
+3 leg parlay
++1614
+Green Bay Packers Moneyline, Philadelphia Eagles Moneyline, Buffalo Bills Moneyline
+
+Green Bay Packers
++120
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Philadelphia Eagles
++370
+Moneyline
+Philadelphia Eagles @ Dallas Cowboys
+Thu 4:30pm ET
+
+Buffalo Bills
+-152
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+$0.09
+TOTAL WAGER
+$1.54
+TOTAL PAYOUT
+Cash out $0.05
+
+Reuse
+
+Share
+BET ID: us-pa:01m8a9jm98fdcbn3xft30h8x46
+PLACED: 11/25/2026 4:25PM ET
+3 leg parlay
++861
+Green Bay Packers Moneyline, Pittsburgh Steelers Moneyline, San Francisco 49ers Moneyline
+
+Green Bay Packers
++120
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Pittsburgh Steelers
++158
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+San Francisco 49ers
+-144
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+$0.10
+TOTAL WAGER
+$0.96
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m8a9j4jpen5svwnr79n6nghm
+PLACED: 11/25/2026 4:25PM ET
+3 leg parlay
++415
+Los Angeles Rams Moneyline, Detroit Lions Moneyline, Minnesota Vikings Moneyline
+
+Los Angeles Rams
+-138
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Minnesota Vikings
+-300
+Moneyline
+Atlanta Falcons @ Minnesota Vikings
+Sun 1:01pm ET
+$0.13
+TOTAL WAGER
+$0.67
+TOTAL PAYOUT
+Cash out $0.13
+
+Reuse
+
+Share
+BET ID: us-pa:01m867hsa3ebstr2fg1jdyz1tj
+PLACED: 11/24/2026 2:32AM ET
+3 leg parlay
++701
+Green Bay Packers Moneyline, Detroit Lions Moneyline, Buffalo Bills Moneyline
+
+Green Bay Packers
++118
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-156
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+$0.09
+TOTAL WAGER
+$0.72
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m867702jf7qv35tskv4wcvf2
+PLACED: 11/24/2026 2:27AM ET
+4 leg parlay
++3787
+Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, Miami Dolphins Moneyline, Las Vegas Raiders Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins
++172
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Las Vegas Raiders
++190
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.09
+TOTAL WAGER
+$3.50
+TOTAL PAYOUT
+Cash out $0.05
+
+Reuse
+
+Share
+BET ID: us-pa:01m867fmvffn0tpexpczs05wgc
+PLACED: 11/24/2026 2:31AM ET
+4 leg parlay
++1571
+Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, Cincinnati Bengals Moneyline, Las Vegas Raiders Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Cincinnati Bengals
+-590
+Moneyline
+New Orleans Saints @ Cincinnati Bengals
+Sun 1:01pm ET
+
+Las Vegas Raiders
++190
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$1.67
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m867ez0bfshrm25e0vj80tna
+PLACED: 11/24/2026 2:31AM ET
+3 leg parlay
++2834
+Philadelphia Eagles Moneyline, Pittsburgh Steelers Moneyline, Las Vegas Raiders Moneyline
+
+Philadelphia Eagles
++360
+Moneyline
+Philadelphia Eagles @ Dallas Cowboys
+Thu 4:30pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Las Vegas Raiders
++190
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.09
+TOTAL WAGER
+$2.64
+TOTAL PAYOUT
+Cash out $0.05
+
+Reuse
+
+Share
+BET ID: us-pa:01m867djfvenmrx0p19tb08z8g
+PLACED: 11/24/2026 2:30AM ET
+4 leg parlay
++4009
+Detroit Lions Moneyline, Arizona Cardinals Moneyline, San Francisco 49ers Moneyline, Las Vegas Raiders Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Arizona Cardinals
++300
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers
+-172
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders
++190
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.11
+TOTAL WAGER
+$4.52
+TOTAL PAYOUT
+Cash out $0.08
+
+Reuse
+
+Share
+BET ID: us-pa:01m8675svfegx9k0m5npvpzw6s
+PLACED: 11/24/2026 2:26AM ET
+3 leg parlay
++863
+Detroit Lions Moneyline, Miami Dolphins Moneyline, San Francisco 49ers Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Miami Dolphins
++172
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+San Francisco 49ers
+-172
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+$0.09
+TOTAL WAGER
+$0.87
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m8673p9afpp8ytk2gsech76s
+PLACED: 11/24/2026 2:25AM ET
+3 leg parlay
++1316
+Detroit Lions Moneyline, San Francisco 49ers Moneyline, Arizona Cardinals Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+San Francisco 49ers
+-172
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Arizona Cardinals
++300
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+$0.09
+TOTAL WAGER
+$1.28
+TOTAL PAYOUT
+Cash out $0.07
+
+Reuse
+
+Share
+BET ID: us-pa:01m8670aaxe11r692spc4bh3s7
+PLACED: 11/24/2026 2:23AM ET
+7 leg parlay
++9184
+Detroit Lions +2.5 Spread, Pittsburgh Steelers +2.5 Spread, Miami Dolphins +3.5 Spread, New England Patriots +1.5 Spread, Arizona Cardinals +7.5 Spread, San Francisco 49ers -3.0 Spread, Las Vegas Raiders +4.5 Spread
+
+Detroit Lions +2.5
+-105
+Spread
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers +2.5
+-105
+Spread
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins +3.5
+-105
+Spread
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+New England Patriots +1.5
+-115
+Spread
+New England Patriots @ Los Angeles Chargers
+Sun 4:06pm ET
+
+Arizona Cardinals +7.5
+-115
+Spread
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers -3.0
+-115
+Spread
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders +4.5
+-110
+Spread
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$9.28
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m866yfbhfska7vj1p06wtkhk
+PLACED: 11/24/2026 2:22AM ET
+
+Las Vegas Raiders
++190
+MONEYLINE
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.09
+TOTAL WAGER
+$0.26
+TOTAL PAYOUT
+Cash out $0.09
+
+Reuse
+
+Share
+BET ID: us-pa:01m866w9j1egbrbw20e6pxv6fr
+PLACED: 11/24/2026 2:21AM ET
+3 leg parlay
++611
+Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, Cleveland Browns Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Cleveland Browns
+-225
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.09
+TOTAL WAGER
+$0.64
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m866v9d6fc9r6qbcjzsd5v5x
+PLACED: 11/24/2026 2:20AM ET
+3 leg parlay
++679
+Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, San Francisco 49ers Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+San Francisco 49ers
+-172
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+$0.09
+TOTAL WAGER
+$0.70
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m866q1xmehc80ek9t3mptswp
+PLACED: 11/24/2026 2:18AM ET
+3 leg parlay
++1590
+Detroit Lions Moneyline, Philadelphia Eagles Moneyline, Buffalo Bills Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Philadelphia Eagles
++360
+Moneyline
+Philadelphia Eagles @ Dallas Cowboys
+Thu 4:30pm ET
+
+Buffalo Bills
+-156
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+$0.09
+TOTAL WAGER
+$1.52
+TOTAL PAYOUT
+Cash out $0.07
+
+Reuse
+
+Share
+BET ID: us-pa:01m866j6bgf1qsnybvpm38gv5k
+PLACED: 11/24/2026 2:15AM ET
+3 leg parlay
++701
+Green Bay Packers Moneyline, Detroit Lions Moneyline, Buffalo Bills Moneyline
+
+Green Bay Packers
++118
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-156
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+$0.09
+TOTAL WAGER
+$0.72
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m866hnbmfpysc12dvx89cv29
+PLACED: 11/24/2026 2:15AM ET
+9 leg parlay
++172446
+Green Bay Packers Moneyline, Detroit Lions Moneyline, Buffalo Bills Moneyline, Pittsburgh Steelers Moneyline, Miami Dolphins Moneyline, New England Patriots Moneyline, San Francisco 49ers Moneyline, Arizona Cardinals Moneyline, Las Vegas Raiders Moneyline
+
+Green Bay Packers
++118
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-156
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins
++172
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+New England Patriots
+-104
+Moneyline
+New England Patriots @ Los Angeles Chargers
+Sun 4:06pm ET
+
+San Francisco 49ers
+-172
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Arizona Cardinals
++300
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Las Vegas Raiders
++190
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$172.55
+TOTAL PAYOUT
+Cash out $0.03
+
+Reuse
+
+Share
+BET ID: us-pa:01m866fwbcf1f9d0rcgazge0d2
+PLACED: 11/24/2026 2:14AM ET
+5 leg parlay
++8374
+Green Bay Packers Moneyline, Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, Miami Dolphins Moneyline, Las Vegas Raiders Moneyline
+
+Green Bay Packers
++118
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins
++172
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Las Vegas Raiders
++190
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.09
+TOTAL WAGER
+$7.63
+TOTAL PAYOUT
+Cash out $0.04
+
+Reuse
+
+Share
+BET ID: us-pa:01m85xh63zephvbanr24c8k66p
+PLACED: 11/23/2026 11:37PM ET
+5 leg parlay
++8374
+Green Bay Packers Moneyline, Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, Miami Dolphins Moneyline, Las Vegas Raiders Moneyline
+
+Green Bay Packers
++118
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins
++172
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Las Vegas Raiders
++190
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.15
+TOTAL WAGER
+$12.71
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m85vs83yfr4ayvqvdt7j3455
+PLACED: 11/23/2026 11:07PM ET
+8 leg parlay
++101377
+Green Bay Packers Moneyline, Washington Commanders Moneyline, Detroit Lions Moneyline, Buffalo Bills Moneyline, Pittsburgh Steelers Moneyline, San Francisco 49ers Moneyline, Arizona Cardinals Moneyline, Las Vegas Raiders Moneyline
+
+Green Bay Packers
++120
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Detroit Lions
++112
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-158
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Pittsburgh Steelers
++130
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+San Francisco 49ers
+-166
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Las Vegas Raiders
++184
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.25
+TOTAL WAGER
+$253.69
+TOTAL PAYOUT
+Cash out $0.29
+
+Reuse
+BET ID: us-pa:01m84fp8afeaytn2esq43btee0
+PLACED: 11/23/2026 10:16AM ET
+4 leg parlay
++3787
+Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, Miami Dolphins Moneyline, Las Vegas Raiders Moneyline
+
+Detroit Lions
++124
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins
++172
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Las Vegas Raiders
++190
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$3.89
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m85xgy88e1q8a0ezj22t26c8
+PLACED: 11/23/2026 11:37PM ET
+7 leg parlay
++38453
+Detroit Lions Moneyline, Buffalo Bills Moneyline, Pittsburgh Steelers Moneyline, Miami Dolphins Moneyline, San Francisco 49ers Moneyline, Arizona Cardinals Moneyline, Las Vegas Raiders Moneyline
+
+Detroit Lions
++112
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-158
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Pittsburgh Steelers
++130
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins
++180
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+San Francisco 49ers
+-166
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Las Vegas Raiders
++184
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$38.55
+TOTAL PAYOUT
+Cash out $0.04
+
+Reuse
+
+Share
+BET ID: us-pa:01m84g0p7vfcfrtqk3gyte0rys
+PLACED: 11/23/2026 10:22AM ET
+5 leg parlay
++3523
+Detroit Lions Moneyline, Buffalo Bills Moneyline, Pittsburgh Steelers Moneyline, San Francisco 49ers Moneyline, Las Vegas Raiders Moneyline
+
+Detroit Lions
++112
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-158
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Pittsburgh Steelers
++130
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+San Francisco 49ers
+-166
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders
++184
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.20
+TOTAL WAGER
+$7.25
+TOTAL PAYOUT
+Cash out $0.10
+
+Reuse
+
+Share
+BET ID: us-pa:01m84fz35wexn8kgmz645e0fet
+PLACED: 11/23/2026 10:21AM ET
+6 leg parlay
++19954
+Washington Commanders Moneyline, Detroit Lions Moneyline, Buffalo Bills Moneyline, Arizona Cardinals Moneyline, San Francisco 49ers Moneyline, Las Vegas Raiders Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Detroit Lions
++112
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-158
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers
+-166
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders
++184
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$20.05
+TOTAL PAYOUT
+Cash out $0.19
+
+Reuse
+BET ID: us-pa:01m84fyfpxe9c9erxg8zj2z6fs
+PLACED: 11/23/2026 10:21AM ET
+5 leg parlay
++5625
+Washington Commanders Moneyline, Buffalo Bills Moneyline, Pittsburgh Steelers Moneyline, San Francisco 49ers Moneyline, Las Vegas Raiders Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Buffalo Bills
+-158
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Pittsburgh Steelers
++130
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+San Francisco 49ers
+-166
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders
++184
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.15
+TOTAL WAGER
+$8.59
+TOTAL PAYOUT
+Cash out $0.26
+
+Reuse
+BET ID: us-pa:01m84fwgs2e2jv9vy2j6nxjbrv
+PLACED: 11/23/2026 10:20AM ET
+5 leg parlay
++9359
+Washington Commanders Moneyline, Buffalo Bills Moneyline, Arizona Cardinals Moneyline, San Francisco 49ers Moneyline, Las Vegas Raiders Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Buffalo Bills
+-158
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers
+-166
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders
++184
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.15
+TOTAL WAGER
+$14.19
+TOTAL PAYOUT
+Cash out $0.30
+
+Reuse
+BET ID: us-pa:01m84fvff7ed2sdgjmzy1n3544
+PLACED: 11/23/2026 10:19AM ET
+3 leg parlay
++1978
+Washington Commanders Moneyline, Buffalo Bills Moneyline, Arizona Cardinals Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Buffalo Bills
+-158
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+$0.10
+TOTAL WAGER
+$2.08
+TOTAL PAYOUT
+Cash out $0.27
+
+Reuse
+BET ID: us-pa:01m84ftgjnezk8tcbcrtzqf5k0
+PLACED: 11/23/2026 10:19AM ET
+3 leg parlay
++1453
+Washington Commanders Moneyline, Buffalo Bills Moneyline, Las Vegas Raiders Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Buffalo Bills
+-158
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Las Vegas Raiders
++184
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$1.55
+TOTAL PAYOUT
+Cash out $0.26
+
+Reuse
+BET ID: us-pa:01m84ft5gjenxr543pb8x17872
+PLACED: 11/23/2026 10:18AM ET
+3 leg parlay
++1424
+Washington Commanders Moneyline, San Francisco 49ers Moneyline, Las Vegas Raiders Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+San Francisco 49ers
+-166
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders
++184
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$1.52
+TOTAL PAYOUT
+Cash out $0.25
+
+Reuse
+BET ID: us-pa:01m84fsj30fpd9mkc35zszm2x6
+PLACED: 11/23/2026 10:18AM ET
+3 leg parlay
++1939
+Washington Commanders Moneyline, Arizona Cardinals Moneyline, San Francisco 49ers Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers
+-166
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+$0.10
+TOTAL WAGER
+$2.04
+TOTAL PAYOUT
+Cash out $0.25
+
+Reuse
+BET ID: us-pa:01m84fs6c2em8vf9j39ap2agny
+PLACED: 11/23/2026 10:18AM ET
+4 leg parlay
++5946
+Washington Commanders Moneyline, Buffalo Bills Moneyline, Arizona Cardinals Moneyline, Las Vegas Raiders Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Buffalo Bills
+-154
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Las Vegas Raiders
++188
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$6.05
+TOTAL PAYOUT
+Cash out $0.24
+
+Reuse
+BET ID: us-pa:01m82yzvfmfmyvvgysa1zezrt9
+PLACED: 11/22/2026 8:05PM ET
+8 leg parlay
++73108
+San Francisco 49ers Moneyline, Washington Commanders Moneyline, Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, Miami Dolphins Moneyline, Los Angeles Chargers Moneyline, Seattle Seahawks Moneyline, Las Vegas Raiders Moneyline
+
+San Francisco 49ers
+-210
+Moneyline
+Minnesota Vikings @ San Francisco 49ers
+Nov 22, 8:20pm ET
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Detroit Lions
++112
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++114
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Miami Dolphins
++180
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Los Angeles Chargers
+-124
+Moneyline
+New England Patriots @ Los Angeles Chargers
+Sun 4:06pm ET
+
+Seattle Seahawks
++124
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders
++188
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$73.21
+TOTAL PAYOUT
+Cash out $0.20
+
+Reuse
+BET ID: us-pa:01m82xdx5efgpb9m0x5dyj00xr
+PLACED: 11/22/2026 7:38PM ET
+4 leg parlay
++9768
+Washington Commanders Moneyline, Philadelphia Eagles Moneyline, Buffalo Bills Moneyline, Arizona Cardinals Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Philadelphia Eagles
++370
+Moneyline
+Philadelphia Eagles @ Dallas Cowboys
+Thu 4:30pm ET
+
+Buffalo Bills
+-154
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+$0.26
+TOTAL WAGER
+$25.66
+TOTAL PAYOUT
+Cash out $0.61
+
+Reuse
+BET ID: us-pa:01m82sg53ge0zb3bh5ey801772
+PLACED: 11/22/2026 6:29PM ET
+6 leg parlay
++7271
+Detroit Lions Moneyline, Buffalo Bills Moneyline, Pittsburgh Steelers Moneyline, Arizona Cardinals Moneyline, San Francisco 49ers Moneyline, Cleveland Browns Moneyline
+
+Detroit Lions
++112
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-154
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Pittsburgh Steelers
++120
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers
+-132
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Cleveland Browns
+-230
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$7.37
+TOTAL PAYOUT
+Cash out $0.05
+
+Reuse
+
+Share
+BET ID: us-pa:01m82sabv1enw8vvtmv5n56fb2
+PLACED: 11/22/2026 6:26PM ET
+6 leg parlay
++11124
+Washington Commanders Moneyline, Detroit Lions Moneyline, Buffalo Bills Moneyline, Arizona Cardinals Moneyline, San Francisco 49ers Moneyline, Cleveland Browns Moneyline
+
+Washington Commanders
++235
+Moneyline
+Cincinnati Bengals
+0
+10
+7
+3
+20
+Washington Commanders
+0
+7
+6
+9
+22
+Finished
+Finished
+
+Detroit Lions
++112
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Buffalo Bills
+-154
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Arizona Cardinals
++280
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers
+-132
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Cleveland Browns
+-230
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$11.22
+TOTAL PAYOUT
+Cash out $0.21
+
+Reuse
+BET ID: us-pa:01m82rzhw2exrrwqqr19njb2wy
+PLACED: 11/22/2026 6:20PM ET
+3 leg parlay
++2273
+Green Bay Packers Moneyline, Miami Dolphins Moneyline, Arizona Cardinals Moneyline
+
+Green Bay Packers
++168
+Moneyline
+Green Bay Packers
+3
+7
+10
+Los Angeles Rams
+6
+7
+13
+2nd - 06:35
+2nd - 00'
+3rd & 11 | LAR 34
+
+Miami Dolphins
++146
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+$0.10
+TOTAL WAGER
+$2.37
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m7vdsw74f96vv33ee9wcjpke
+PLACED: 11/19/2026 9:50PM ET
+4 leg parlay
++1009
+San Francisco 49ers Moneyline, Detroit Lions Moneyline, Pittsburgh Steelers Moneyline, Cleveland Browns Moneyline
+
+San Francisco 49ers
+-168
+Moneyline
+Minnesota Vikings @ San Francisco 49ers
+Nov 22, 8:20pm ET
+
+Detroit Lions
++126
+Moneyline
+Chicago Bears @ Detroit Lions
+Thu 1:00pm ET
+
+Pittsburgh Steelers
++110
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Cleveland Browns
+-215
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$1.11
+TOTAL PAYOUT
+Cash out $0.10
+
+Reuse
+BET ID: us-pa:01m7zxpkzxeyt9n66hrs9y7kq4
+PLACED: 11/21/2026 3:45PM ET
+3 leg parlay
++1562
+Arizona Cardinals Moneyline, San Francisco 49ers Moneyline, Las Vegas Raiders Moneyline
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers
+-154
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+
+Las Vegas Raiders
++180
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$1.66
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m7vdzecneqs9qf03mn3fdbbq
+PLACED: 11/19/2026 9:53PM ET
+6 leg parlay
++3075
+Houston Texans Moneyline, Detroit Lions Moneyline, San Francisco 49ers Moneyline, Miami Dolphins Moneyline, Arizona Cardinals Moneyline, Cleveland Browns Moneyline
+
+Houston Texans
+-850
+Moneyline
+Indianapolis Colts
+3
+0
+0
+0
+3
+Houston Texans
+7
+10
+9
+0
+26
+Finished
+Finished
+
+Detroit Lions
+-260
+Moneyline
+Tampa Bay Buccaneers
+0
+7
+7
+7
+21
+Detroit Lions
+0
+10
+7
+14
+31
+Finished
+Finished
+
+San Francisco 49ers
+-172
+Moneyline
+Minnesota Vikings @ San Francisco 49ers
+Nov 22, 8:20pm ET
+
+Miami Dolphins
++146
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Cleveland Browns
+-215
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.16
+TOTAL WAGER
+$5.08
+TOTAL PAYOUT
+Cash out $0.23
+
+Reuse
+BET ID: us-pa:01m7v68ngjfpc8860sqfb1fbph
+PLACED: 11/19/2026 7:38PM ET
+4 leg parlay
++2682
+Houston Texans Moneyline, Miami Dolphins Moneyline, Arizona Cardinals Moneyline, Las Vegas Raiders Moneyline
+
+Houston Texans
+-820
+Moneyline
+Indianapolis Colts
+3
+0
+0
+0
+3
+Houston Texans
+7
+10
+9
+0
+26
+Finished
+Finished
+
+Miami Dolphins
++146
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Las Vegas Raiders
++180
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$2.78
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+BET ID: us-pa:01m7v1ss0megv9175sykzp0w4w
+PLACED: 11/19/2026 6:20PM ET
+3 leg parlay
++2379
+Miami Dolphins Moneyline, Arizona Cardinals Moneyline, Las Vegas Raiders Moneyline
+
+Miami Dolphins
++146
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Las Vegas Raiders
++180
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$2.48
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m7v1sczffdgsvdq63f79ps5t
+PLACED: 11/19/2026 6:20PM ET
+3 leg parlay
++154
+Houston Texans Moneyline, San Francisco 49ers Moneyline, Los Angeles Chargers Moneyline
+
+Houston Texans
+-820
+Moneyline
+Indianapolis Colts
+3
+0
+0
+0
+3
+Houston Texans
+7
+10
+9
+0
+26
+Finished
+Finished
+
+San Francisco 49ers
+-172
+Moneyline
+Minnesota Vikings @ San Francisco 49ers
+Nov 22, 8:20pm ET
+
+Los Angeles Chargers
+-230
+Moneyline
+New England Patriots @ Los Angeles Chargers
+Sun 4:06pm ET
+$0.10
+TOTAL WAGER
+$0.25
+TOTAL PAYOUT
+Cash out $0.12
+
+Reuse
+BET ID: us-pa:01m7v1qznkf8686csw4zxk88rs
+PLACED: 11/19/2026 6:19PM ET
+4 leg parlay
++2935
+Buffalo Bills Moneyline, New England Patriots Moneyline, Arizona Cardinals Moneyline, San Francisco 49ers Moneyline
+
+Buffalo Bills
+-154
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+New England Patriots
++210
+Moneyline
+New England Patriots @ Los Angeles Chargers
+Sun 4:06pm ET
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+San Francisco 49ers
+-154
+Moneyline
+Seattle Seahawks @ San Francisco 49ers
+Sun 4:26pm ET
+$0.10
+TOTAL WAGER
+$3.04
+TOTAL PAYOUT
+Cash out $0.10
+
+Reuse
+
+Share
+BET ID: us-pa:01m7pk9xzse7rs9s0gn9mxcnbs
+PLACED: 11/18/2026 12:50AM ET
+3 leg parlay
++1562
+Buffalo Bills Moneyline, Arizona Cardinals Moneyline, Las Vegas Raiders Moneyline
+
+Buffalo Bills
+-154
+Moneyline
+Kansas City Chiefs @ Buffalo Bills
+Thu 8:15pm ET
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+
+Las Vegas Raiders
++180
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.14
+TOTAL WAGER
+$2.33
+TOTAL PAYOUT
+Cash out $0.09
+
+Reuse
+
+Share
+BET ID: us-pa:01m7pk658jf78tx51fvfk2kdnc
+PLACED: 11/18/2026 12:48AM ET
+2 leg parlay
++242
+Miami Dolphins Moneyline, Los Angeles Chargers Moneyline
+
+Miami Dolphins
++146
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Los Angeles Chargers
+-255
+Moneyline
+New England Patriots @ Los Angeles Chargers
+Sun 4:06pm ET
+$0.10
+TOTAL WAGER
+$0.34
+TOTAL PAYOUT
+Cash out $0.05
+
+Reuse
+
+Share
+BET ID: us-pa:01m7pjk1yjett84hn4q7wg22kn
+PLACED: 11/18/2026 12:38AM ET
+2 leg parlay
++201
+Pittsburgh Steelers Moneyline, Cleveland Browns Moneyline
+
+Pittsburgh Steelers
++106
+Moneyline
+Denver Broncos @ Pittsburgh Steelers
+Fri 3:01pm ET
+
+Cleveland Browns
+-215
+Moneyline
+Las Vegas Raiders @ Cleveland Browns
+Sun 8:21pm ET
+$0.10
+TOTAL WAGER
+$0.30
+TOTAL PAYOUT
+Cash out $0.06
+
+Reuse
+
+Share
+BET ID: us-pa:01m7pj5cchfzdbbd93vc0q7ny2
+PLACED: 11/18/2026 12:30AM ET
+2 leg parlay
++785
+Miami Dolphins Moneyline, Arizona Cardinals Moneyline
+
+Miami Dolphins
++146
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+$0.44
+TOTAL WAGER
+$3.90
+TOTAL PAYOUT
+Cash out $0.28
+
+Reuse
+
+Share
+BET ID: us-pa:01m7phq2zeenr8raq1c4pkyd5a
+PLACED: 11/18/2026 12:22AM ET
+2 leg parlay
++785
+Miami Dolphins Moneyline, Arizona Cardinals Moneyline
+
+Miami Dolphins
++146
+Moneyline
+New York Jets @ Miami Dolphins
+Sun 1:01pm ET
+
+Arizona Cardinals
++260
+Moneyline
+Washington Commanders @ Arizona Cardinals
+Sun 4:26pm ET
+$0.12
+TOTAL WAGER
+$1.06
+TOTAL PAYOUT
+Cash out $0.08
+
+Reuse
+
+Share
+BET ID: us-pa:01m7phpf9yf7asq6052wejxpqy
+PLACED: 11/18/2026 12:22AM ET
+
+New England Patriots
++210
+MONEYLINE
+New England Patriots @ Los Angeles Chargers
+Sun 4:06pm ET
+$0.21
+TOTAL WAGER
+$0.65
+TOTAL PAYOUT
+Cash out $0.32
+
+Reuse
+
+Share
+BET ID: us-pa:01m7phn71ze3r92rqpr6z23ja9
+PLACED: 11/18/2026 12:21AM ET
+Same Game Parlay™
++6379
+Minnesota Vikings Super Bowl LXI Winner, Buffalo Bills To Lose the Super Bowl 2026-27
+NFL Futures 2026-27
+Feb 14, 2027, 6:35pm ET
+
+Minnesota Vikings
+Super Bowl LXI Winner
+
+Buffalo Bills
+To Lose the Super Bowl 2026-27
+$0.10
+TOTAL WAGER
+$6.48
+TOTAL PAYOUT
+Cash out $0.10
+
+Reuse
+
+Share
+BET ID: us-pa:01m65ezbf3fe6ahzxjy50wtts2
+PLACED: 10/29/2026 11:52PM ET
+Same Game Parlay™
++5119
+Buffalo Bills Super Bowl LXI Winner, Minnesota Vikings To Lose the Super Bowl 2026-27
+NFL Futures 2026-27
+Feb 14, 2027, 6:35pm ET
+
+Buffalo Bills
+Super Bowl LXI Winner
+
+Minnesota Vikings
+To Lose the Super Bowl 2026-27
+$0.20
+TOTAL WAGER
+$10.44
+TOTAL PAYOUT
+Cash out $0.20
+
+Reuse
+
+Share
+BET ID: us-pa:01m65eyx4ge50v2y75aay7rm10
+PLACED: 10/29/2026 11:51PM ET
+</script>
+
+<script id="core">
+var CURRENT_WEEK = 12, SEASON = 2026, WEEKS_BACK = 2, WEEKS_AHEAD = 1;
+var ODDS_RE = /^[+-]\d+$/;
+
+function money(s) {
+  var m = /^\$([\d,]+(?:\.\d+)?)$/.exec(s || '');
+  return m ? parseFloat(m[1].replace(/,/g, '')) : null;
+}
+function gkey(a, h) { return a + '|' + h; }
+function nick(t) { var p = String(t || '').trim().split(' '); return p[p.length - 1]; }
+function espnUrl(week) {
+  return 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=' + SEASON + '&seasontype=2&week=' + week;
+}
+
+function parseBlock(L) {
+  var bet = { type: 'single', nLegs: 1, odds: null, legs: [], wager: null, payout: null, id: '', placed: '' };
+  for (var i = 0; i < L.length; i++) {
+    var m = /^(\d+) leg parlay$/i.exec(L[i]);
+    if (m) { bet.type = 'parlay'; bet.nLegs = +m[1]; if (ODDS_RE.test(L[i + 1] || '')) bet.odds = L[i + 1]; }
+    if (ODDS_RE.test(L[i + 1] || '') && /^moneyline$/i.test(L[i + 2] || '')) {
+      var leg = { pick: L[i], odds: L[i + 1], away: '', home: '', when: '' };
+      var g = L[i + 3] || '';
+      if (g.indexOf(' @ ') > 0) {
+        var p = g.split(' @ ');
+        leg.away = p[0].trim(); leg.home = p[1].trim(); leg.when = L[i + 4] || '';
+      } else {
+        leg.away = g;
+        var k = i + 4;
+        while (k < L.length && /^\d+$/.test(L[k])) k++;
+        leg.home = L[k] || '';
+      }
+      leg.bad = !(leg.pick === leg.away || leg.pick === leg.home);
+      bet.legs.push(leg);
+    }
+    if (/^TOTAL WAGER$/i.test(L[i])) bet.wager = money(L[i - 1]);
+    if (/^TOTAL PAYOUT$/i.test(L[i])) bet.payout = money(L[i - 1]);
+    if (/^BET ID:/i.test(L[i])) bet.id = L[i].replace(/^BET ID:\s*/i, '');
+    if (/^PLACED:/i.test(L[i])) bet.placed = L[i].replace(/^PLACED:\s*/i, '');
+  }
+  if (bet.type === 'single' && bet.legs.length) bet.odds = bet.legs[0].odds;
+  bet.warn = bet.legs.length !== bet.nLegs || bet.wager === null || bet.payout === null ||
+    bet.legs.some(function (l) { return l.bad; });
+  return bet;
+}
+
+function parsePaste(text) {
+  var raw = String(text || '').split(/\r?\n/), L = [], i;
+  for (i = 0; i < raw.length; i++) { var s = raw[i].trim(); if (s) L.push(s); }
+  var out = { bets: [], collapsed: 0 }, block = [];
+  for (i = 0; i < L.length; i++) {
+    block.push(L[i]);
+    if (/^PLACED:/i.test(L[i])) {
+      var b = parseBlock(block);
+      if (b.legs.length) { b.n = out.bets.length + 1; out.bets.push(b); } else out.collapsed++;
+      block = [];
+    }
+  }
+  return out;
+}
+
+function readScoreboard(json, week, map) {
+  var evs = (json && json.events) || [], allFinal = evs.length > 0;
+  evs.forEach(function (ev) {
+    var c = ev.competitions && ev.competitions[0]; if (!c) return;
+    var h = null, a = null;
+    (c.competitors || []).forEach(function (t) { if (t.homeAway === 'home') h = t; else a = t; });
+    if (!h || !a) return;
+    var st = c.status || ev.status || {}, ty = st.type || {};
+    var done = ty.state === 'post' && !!ty.completed;
+    if (!done) allFinal = false;
+    map[gkey(a.team.displayName, h.team.displayName)] = {
+      week: week, away: a.team.displayName, home: h.team.displayName,
+      awayScore: parseInt(a.score, 10) || 0, homeScore: parseInt(h.score, 10) || 0,
+      state: done ? 'post' : (ty.state === 'in' ? 'in' : 'pre'),
+      detail: ty.shortDetail || ty.detail || '', date: ev.date
+    };
+  });
+  return allFinal;
+}
+
+function legStatus(leg, games) {
+  var g = games[gkey(leg.away, leg.home)];
+  if (!g) return { code: 'unknown', g: null };
+  var home = leg.pick === g.home;
+  var mine = home ? g.homeScore : g.awayScore, theirs = home ? g.awayScore : g.homeScore;
+  if (g.state === 'post') return { code: mine > theirs ? 'won' : (mine < theirs ? 'lost' : 'push'), g: g };
+  if (g.state === 'in') return { code: mine > theirs ? 'winning' : (mine < theirs ? 'losing' : 'tied'), g: g };
+  return { code: 'upcoming', g: g };
+}
+
+function evalBet(bet, games) {
+  var c = { won: 0, lost: 0, push: 0, winning: 0, losing: 0, tied: 0, upcoming: 0, unknown: 0 }, maxWeek = 0, known = true;
+  bet.legs.forEach(function (leg) {
+    var s = legStatus(leg, games); leg.st = s; c[s.code]++;
+    if (s.g) maxWeek = Math.max(maxWeek, s.g.week); else known = false;
+  });
+  bet.c = c;
+  bet.maxWeek = known ? maxWeek : 99;
+  bet.inScope = bet.maxWeek <= CURRENT_WEEK;
+  bet.status = c.lost ? 'lost' : (c.won + c.push === bet.legs.length ? 'won' : 'open');
+  return bet;
+}
+</script>
+
+<script id="ui">
+var COLORS = {
+  Cardinals:['#FFD9E0','#97233F'], Falcons:['#000000','#FF4D5E'], Ravens:['#24135F','#FFFFFF'], Bills:['#1E4FD8','#FFFFFF'],
+  Panthers:['#101820','#29B5E8'], Bears:['#C83803','#FFFFFF'], Bengals:['#FF7A00','#000000'], Browns:['#5A3A22','#FFFFFF'],
+  Cowboys:['#B0B7BC','#002244'], Broncos:['#0A2343','#FF7A2F'], Lions:['#0076B6','#FFFFFF'], Packers:['#1F4D3A','#FFB612'],
+  Texans:['#3A5B7A','#FFFFFF'], Colts:['#FFFFFF','#002C5F'], Jaguars:['#9F792C','#FFFFFF'], Chiefs:['#E31837','#FFFFFF'],
+  Raiders:['#2B2B2B','#C8CED1'], Chargers:['#FFC20E','#0A2343'], Rams:['#003594','#FFD100'], Dolphins:['#19D3C5','#000000'],
+  Vikings:['#7B2FD0','#FFC62F'], Patriots:['#0C2340','#FF5A6E'], Saints:['#D3BC8D','#000000'], Giants:['#0B2265','#FFFFFF'],
+  Jets:['#2E8B57','#FFFFFF'], Eagles:['#004C54','#FFFFFF'], Steelers:['#101820','#FFB612'], '49ers':['#AA0000','#E6C47A'],
+  Seahawks:['#69BE28','#002244'], Buccaneers:['#6B6257','#FFFFFF'], Titans:['#4B92DB','#0C2340'], Commanders:['#5A1414','#FFB612']
+};
+var LS_KEY = 'nfl-wk' + CURRENT_WEEK + '-paste';
+var S = { bets: [], collapsed: 0, games: {}, haveGames: false, finalWeeks: {}, filter: 'all', sort: 'fd', dir: -1, multi: false, game: null, lastOk: null, err: null, custom: false };
+S.sec = { live: true, wait: false, won: true, lost: false, sopen: false, slose: false };
+S.pick = {};
+var LABEL = { won: 'WON', lost: 'LOST', push: 'TIE - VOID', winning: 'WINNING', losing: 'LOSING', tied: 'TIED' };
+var ICON = { won: '✓', lost: '✕', push: '=', winning: '▲', losing: '▼', tied: '=', upcoming: '', unknown: '?' };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function usd(n) { return '$' + (n || 0).toFixed(2); }
+function chip(team, score) {
+  var c = COLORS[nick(team)] || ['#dddddd', '#000000'];
+  return '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(nick(team)) + (score == null ? '' : ' ' + score) + '</span>';
+}
+function fmtET(iso) {
+  try { return new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET'; }
+  catch (e) { return ''; }
+}
+function gameLine(g) {
+  var sc = g.state !== 'pre';
+  return chip(g.away, sc ? g.awayScore : null) + ' @ ' + chip(g.home, sc ? g.homeScore : null) +
+    '<span class="dt">' + esc(g.state === 'pre' ? fmtET(g.date) : g.detail) + '</span>';
+}
+
+var LS_ADD = 'nfl-wk' + CURRENT_WEEK + '-added', MEM = [];
+function addedTexts() { try { var v = JSON.parse(localStorage.getItem(LS_ADD) || 'null'); return v || MEM; } catch (e) { return MEM; } }
+function loadBets() {
+  var texts = addedTexts().concat([].slice.call(document.querySelectorAll('script[type="text/plain"][id^="paste"]')).sort(function (a, b) { return (parseInt(b.id.slice(5), 10) || 1) - (parseInt(a.id.slice(5), 10) || 1); }).map(function (e) { return e.textContent; }));
+  var seen = {}, all = [], collapsed = 0;
+  texts.forEach(function (tx) {
+    var p = parsePaste(tx); collapsed += p.collapsed;
+    p.bets.forEach(function (b) { var k = b.id || ('noid' + all.length); if (seen[k]) return; seen[k] = 1; b.n = all.length + 1; all.push(b); });
+  });
+  S.bets = all; S.collapsed = collapsed; S.custom = false;
+}
+
+function refresh() {
+  var weeks = [];
+  for (var w = CURRENT_WEEK - WEEKS_BACK; w <= CURRENT_WEEK + WEEKS_AHEAD; w++) if (w >= 1 && !S.finalWeeks[w]) weeks.push(w);
+  return Promise.all(weeks.map(function (w) {
+    return fetch(espnUrl(w), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { if (readScoreboard(j, w, S.games)) S.finalWeeks[w] = true; });
+  })).then(function () { S.lastOk = new Date(); S.err = null; S.haveGames = true; },
+           function (e) { S.err = String((e && e.message) || e); })
+    .then(render);
+}
+
+function visible(b) {
+  if (S.haveGames && !b.inScope && !S.multi) return false;
+  if (S.filter !== 'all' && b.status !== S.filter) return false;
+  return true;
+}
+
+function legRank(l) { var c = l.st.code; return (c === 'won' || c === 'lost' || c === 'push') ? 0 : (c === 'winning' || c === 'losing' || c === 'tied') ? 1 : 2; }
+function legsInOrder(b) {
+  return b.legs.map(function (l, i) { return { l: l, i: i }; }).sort(function (x, y) {
+    var gx = x.l.st.g, gy = y.l.st.g, dx = gx ? gx.date : '9', dy = gy ? gy.date : '9';
+    return (legRank(x.l) - legRank(y.l)) || (dx < dy ? -1 : dx > dy ? 1 : 0) || ((gx && gy ? gx.ord - gy.ord : 0) || 0) || (x.i - y.i);
+  }).map(function (o) { return o.l; });
+}
+function isLive(b) { return b.status === 'open' && (b.c.winning + b.c.losing + b.c.tied) > 0; }
+function cardHtml(b) {
+  var c = b.c, done = c.won + c.push;
+  var h = '<div class="card ' + b.status + '">' +
+    '<div class="ch"><span>' + (b.type === 'parlay' ? b.nLegs + ' leg parlay' : 'Single') + '</span><span class="od" style="margin-left:auto">' + esc(b.odds || '') + '</span>' +
+    '<span class="prog">' + done + ' of ' + b.legs.length + ' legs won' +
+    (S.haveGames && !b.inScope ? ' · has next-week legs' : '') + (b.warn ? ' · CHECK LEGS' : '') + '</span></div>';
+  legsInOrder(b).forEach(function (l) {
+    var s = l.st, code = s.code, g = s.g, sc = g && g.state !== 'pre';
+    var sub = nick(l.away) + (sc ? ' ' + g.awayScore : '') + ' @ ' + nick(l.home) + (sc ? ' ' + g.homeScore : '') +
+      (g && g.state === 'in' ? ' · ' + g.detail : '');
+    var st = LABEL[code] || l.odds || (g ? fmtET(g.date).replace(' ET', '') : (l.when || 'no score'));
+    h += '<div class="leg s-' + code + (S.game && gkey(l.away, l.home) === S.game ? ' hl' : '') + '"><span class="stripe"></span>' +
+      '<span><span class="pl">' + esc(nick(l.pick)) + '</span><br><span class="mk">' + esc(sub) + '</span></span>' +
+      '<span class="st">' + esc(st) + '</span></div>';
+  });
+  h += '<div class="cf"><span>' + usd(b.wager) + ' wager</span><b>' + usd(b.payout) + ' payout</b></div></div>';
+  return h;
+}
+
+function render() {
+  S.bets.forEach(function (b) { evalBet(b, S.games); });
+  var scope = S.bets.filter(function (b) { return !S.haveGames || b.inScope || S.multi; });
+  var later = S.bets.filter(function (b) { return S.haveGames && !b.inScope; }).length;
+  var t = { open: 0, won: 0, lost: 0, risk: 0, wager: 0, alivePay: 0, wonPay: 0 };
+  scope.forEach(function (b) {
+    t[b.status]++; t.wager += b.wager || 0;
+    if (b.status === 'open') { t.alivePay += b.payout || 0; if (b.c.losing) t.risk++; }
+    if (b.status === 'won') t.wonPay += b.payout || 0;
+  });
+  $('tiles').innerHTML =
+    '<span><b>' + scope.length + '</b> bets</span>' +
+    '<span><b style="color:var(--blue)">' + t.open + '</b> active</span>' +
+    '<span><b style="color:var(--green)">' + t.won + '</b> won' + (t.won ? ' (' + usd(t.wonPay) + ')' : '') + '</span>' +
+    '<span><b style="color:var(--red)">' + t.lost + '</b> dead</span>' +
+    '<span><b>' + usd(t.alivePay) + '</b> payout still alive</span>';
+
+  var gs = Object.keys(S.games).filter(function (k) { return S.games[k].week === CURRENT_WEEK; })
+    .sort(function (a, b) { return S.games[a].date < S.games[b].date ? -1 : S.games[a].date > S.games[b].date ? 1 : 0; });
+  gs.forEach(function (k, i) { S.games[k].ord = i; });
+  $('strip').innerHTML = '<div class="sbh">Week ' + CURRENT_WEEK + ' games, by kickoff. Click a game to pull up its bets.</div>' + gs.map(function (k) {
+    var g = S.games[k], sc = g.state !== 'pre', na = 0, nh = 0;
+    scope.forEach(function (b) { b.legs.forEach(function (l) { if (gkey(l.away, l.home) === k) { if (l.pick === g.away) na++; else nh++; } }); });
+    var stt = g.state === 'pre' ? fmtET(g.date).replace(' ET', '') : g.detail;
+    function row(team, score, nb, lead) {
+      return '<div class="tr' + (lead ? ' lead' : '') + '"><span class="tn">' + esc(nick(team)) + '</span><span class="nb">' +
+        (nb ? nb + ' bet' + (nb === 1 ? '' : 's') : '') + '</span><span class="ts">' + (sc ? score : '') + '</span></div>';
+    }
+    return '<div class="gm' + (S.game === k ? ' sel' : '') + '" data-g="' + esc(k) + '"><div class="gt">' +
+      row(g.away, g.awayScore, na, sc && g.awayScore > g.homeScore) + row(g.home, g.homeScore, nh, sc && g.homeScore > g.awayScore) +
+      '</div><div class="gs' + (g.state === 'in' ? ' in' : '') + '">' + esc(stt) + '</div></div>';
+  }).join('');
+
+  var fb = function (v, txt) { return '<button data-f="' + v + '" class="' + (S.filter === v ? 'on' : '') + '">' + txt + '</button>'; };
+  $('controls').innerHTML = 'Show: ' + fb('all', 'All') + fb('open', 'Alive') + fb('lost', 'Dead') + fb('won', 'Won') + '<button data-up="1" class="' + (S.up ? 'on' : '') + '">Upcoming</button>' +
+    '<span class="brk"></span><span>Sort:</span>' +
+    [['fd', 'FanDuel order'], ['legs', 'Legs'], ['hit', 'Legs hit'], ['pct', '% legs hit'], ['prog', 'Leg progress'], ['payout', 'Payout'], ['odds', 'Odds'], ['wager', 'Wager']].map(function (o) {
+      var on = S.sort === o[0];
+      return '<button data-s="' + o[0] + '" class="' + (on ? 'on' : '') + '" title="Click again to flip the direction">' + o[1] + (on && o[0] !== 'fd' ? (S.dir < 0 ? ' ▼ high to low' : ' ▲ low to high') : '') + '</button>';
+    }).join('') + '<span class="brk"></span>' +
+    '';
+
+  $('note').textContent = (later ? later + ' open bets with a Week ' + (CURRENT_WEEK + 1) + ' leg are left out of this tracker. ' : '') +
+    '' +
+    (S.collapsed ? S.collapsed + ' collapsed bet(s) in the paste were skipped. ' : '') +
+    (S.custom ? 'Using a paste you entered in this browser, not the original file.' : '');
+
+  // ---- scenario: pick winners of the games still open, see which bets win
+  var og = gs.filter(function (k) { return S.games[k].state !== 'post'; });
+  Object.keys(S.pick).forEach(function (k) { if (og.indexOf(k) < 0) { delete S.pick[k]; } });
+  function pbtn(k, tm) { return '<button data-pk="' + esc(k + '~' + tm) + '" class="' + (S.pick[k] === tm ? 'on' : '') + '">' + esc(nick(tm)) + '</button>'; }
+  function grp(title, live) {
+    var ks = og.filter(function (k) { return (S.games[k].state === 'in') === live; });
+    return ks.length ? '<div class="sg"><span class="sgl">' + title + '</span>' + ks.map(function (k) { var g = S.games[k]; return '<span class="sgm">' + pbtn(k, g.away) + pbtn(k, g.home) + '</span>'; }).join('') + '</div>' : '';
+  }
+  function needOf(b) { return b.legs.filter(function (l) { return l.st.code !== 'won' && l.st.code !== 'push'; }); }
+  var nPick = Object.keys(S.pick).length, sw = [], so = [], sl = [];
+  scope.filter(function (b) { return b.status === 'open'; }).forEach(function (b) {
+    var lose = false, all = true;
+    needOf(b).forEach(function (l) { var p = S.pick[gkey(l.away, l.home)]; if (!p) { all = false; } else if (p !== l.pick) { lose = true; } });
+    (lose ? sl : all ? sw : so).push(b);
+  });
+  function tsum(bl, f) { return bl.reduce(function (x, b) { return x + (b[f] || 0); }, 0); }
+  function stbl(bl) {
+    var bs = bl.slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
+    return '<table class="stbl"><tr><th class="l">Bet</th><th>Legs</th><th>Wager</th><th>Payout</th><th class="l">Needs</th></tr>' + bs.map(function (b) {
+      return '<tr><td class="l"><b>' + esc(b.odds) + '</b></td><td>' + b.legs.length + '</td><td>' + usd(b.wager) + '</td><td>' + usd(b.payout) + '</td><td class="l">' +
+        esc(needOf(b).map(function (l) { return nick(l.pick); }).join(' + ')) + '</td></tr>'; }).join('') +
+      '<tr class="tot"><td class="l">' + bs.length + ' bet' + (bs.length === 1 ? '' : 's') + '</td><td></td><td>' + usd(tsum(bs, 'wager')) + '</td><td>' + usd(tsum(bs, 'payout')) + '</td><td></td></tr></table>';
+  }
+  function sdet(key, label, bl) {
+    return bl.length ? '<details data-sec="' + key + '"' + (S.sec[key] ? ' open' : '') + '><summary><b>' + label + ': ' + bl.length + ' bet' + (bl.length === 1 ? '' : 's') + ' · ' + usd(tsum(bl, 'payout')) + '</b></summary>' + stbl(bl) + '</details>' : '';
+  }
+  $('scen').innerHTML = og.length ? '<div class="scbox"><div class="sch">Scenario <small>click the teams you want to assume win</small>' + (nPick ? '<button data-pk="clear">Clear</button>' : '') + '</div>' +
+    grp('Assume (in progress)', true) + grp('Scenario (not started)', false) +
+    (nPick ? '<div class="scr"><b>Win: ' + sw.length + ' bet' + (sw.length === 1 ? '' : 's') + ' · ' + usd(tsum(sw, 'payout')) + '</b></div>' + (sw.length ? stbl(sw) : '') +
+      sdet('sopen', 'Not decided by your picks (each still needs a game you have not picked)', so) + sdet('slose', 'Lose', sl)
+      : '<div class="scr mut">Nothing picked yet.</div>') + '</div>' : '';
+
+  var list = S.bets.filter(visible);
+  var rank = { open: 0, won: 1, lost: 2 };
+  function sv(b) {
+    var L = b.legs.length, h = b.c.won + b.c.push, w = b.c.winning;
+    return S.sort === 'legs' ? L : S.sort === 'hit' ? h : S.sort === 'pct' ? h / L : S.sort === 'prog' ? (h + w) / L :
+      S.sort === 'payout' ? (b.payout || 0) : S.sort === 'odds' ? (parseInt(b.odds, 10) || 0) : S.sort === 'wager' ? (b.wager || 0) : 0;
+  }
+  list.sort(function (a, b) {
+    var d = S.sort === 'fd' ? 0 : (sv(a) - sv(b)) * S.dir;
+    return d || (a.n - b.n);
+  });
+  var gsel = S.game && S.games[S.game], top = '';
+  function hasG(b) { return b.legs.some(function (l) { return gkey(l.away, l.home) === S.game; }); }
+  function pickOf(b) { var p = ''; b.legs.forEach(function (l) { if (gkey(l.away, l.home) === S.game) p = l.pick; }); return p; }
+  if (gsel) {
+    var gb = list.filter(hasG);
+    top = '<div class="selbox"><div class="selh">' + esc(nick(gsel.away)) + ' @ ' + esc(nick(gsel.home)) + ': ' + gb.length + ' bet' + (gb.length === 1 ? '' : 's') +
+      ' <button data-g="' + esc(S.game) + '">Clear</button></div>';
+    [gsel.away, gsel.home].forEach(function (tm) {
+      var tb = gb.filter(function (b) { return pickOf(b) === tm; });
+      var pay = tb.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
+      top += '<div class="subh">Your pick: <b>' + esc(nick(tm)) + '</b><small>' + tb.length + ' bet' + (tb.length === 1 ? '' : 's') +
+        (tb.length ? ' · ' + usd(pay) + ' payout' : '') + '</small></div><div class="grid">' + tb.map(cardHtml).join('') + '</div>';
+    });
+    top += '</div>';
+    list = list.filter(function (b) { return !hasG(b); });
+  }
+  function allUp(b) { return b.status === 'open' && b.c.upcoming === b.legs.length; }
+  if (S.up && !gsel) {
+    var ub = list.filter(allUp), upay = ub.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
+    top = '<div class="selbox"><div class="selh">Upcoming: ' + ub.length + ' bet' + (ub.length === 1 ? '' : 's') + ' where none of the games has started <button data-up="1">Clear</button></div>' +
+      '<div class="subh"><small style="margin-left:0">' + usd(upay) + ' payout</small></div><div class="grid">' + ub.map(cardHtml).join('') + '</div></div>';
+    list = list.filter(function (b) { return !allUp(b); });
+  }
+  var secs = [
+    ['open', 'Active bets', function (b) { return b.status === 'open'; }],
+    ['won', 'Won', function (b) { return b.status === 'won'; }],
+    ['lost', 'Dead', function (b) { return b.status === 'lost'; }]];
+  $('cards').innerHTML = top + secs.map(function (s) {
+    var bl = list.filter(s[2]); if (!bl.length) return '';
+    var pay = bl.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
+    if (s[0] === 'lost') return '<details class="sec" data-sec="lost"' + (S.sec.lost ? ' open' : '') + '><summary>Dead<small>' + bl.length + ' bet' + (bl.length === 1 ? '' : 's') + ' · ' + usd(pay) + ' payout' + (S.sec.lost ? '' : ' · click to open') + '</small></summary><div class="grid">' + bl.map(cardHtml).join('') + '</div></details>';
+    return '<div class="sec"><div class="sech">' + (top && s[0] === 'open' ? 'Other active bets' : s[1]) +
+      '<small>' + bl.length + ' bet' + (bl.length === 1 ? '' : 's') + ' · ' + usd(pay) + ' payout</small></div>' +
+      '<div class="grid">' + bl.map(cardHtml).join('') + '</div></div>';
+  }).join('') || (top ? '' : '<div id="empty">No bets to show.</div>');
+
+  $('dot').className = S.err ? 'bad' : (S.lastOk ? 'ok' : '');
+  $('upd').textContent = S.lastOk ? 'Scores updated ' + S.lastOk.toLocaleTimeString('en-US', { timeZone: 'America/New_York' }) + ' ET · auto-refresh every 30s' : 'Loading live scores…';
+  $('err').style.display = S.err ? 'block' : 'none';
+  $('err').textContent = S.err ? 'Live scores could not be loaded (' + S.err + '). ' + (S.lastOk ? 'Showing the last scores received.' : 'Showing bets without scores.') + ' Retrying every 30s.' : '';
+}
+
+document.addEventListener('click', function (e) {
+  var pk = e.target.closest('[data-pk]');
+  if (pk) {
+    var pv = pk.getAttribute('data-pk');
+    if (pv === 'clear') { S.pick = {}; } else { var pi = pv.lastIndexOf('~'), pg = pv.slice(0, pi), pt = pv.slice(pi + 1); if (S.pick[pg] === pt) { delete S.pick[pg]; } else { S.pick[pg] = pt; } }
+    render(); return;
+  }
+  var ubtn = e.target.closest('[data-up]');
+  if (ubtn) { S.up = !S.up; if (S.up) { S.game = null; } render(); return; }
+  var sb = e.target.closest('[data-s]');
+  if (sb) { var sk = sb.getAttribute('data-s'); if (S.sort === sk && sk !== 'fd') { S.dir = -S.dir; } else { S.sort = sk; S.dir = -1; } render(); return; }
+  var f = e.target.closest('[data-f]'), g = e.target.closest('[data-g]');
+  if (f) { S.filter = f.getAttribute('data-f'); render(); }
+  else if (g) { var k = g.getAttribute('data-g'); S.game = S.game === k ? null : k; if (S.game) { S.up = false; } render(); }
+});
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'sort') { S.sort = e.target.value; render(); }
+  if (e.target.id === 'multi') { S.multi = e.target.checked; render(); }
+});
+$('applyPaste').addEventListener('click', function () {
+  var txt = $('newpaste').value, p = parsePaste(txt);
+  if (!p.bets.length) { $('pasteMsg').textContent = 'No bets found in that text. Nothing changed.'; return; }
+  var before = S.bets.length, list = addedTexts().slice(); list.unshift(txt); MEM = list;
+  try { localStorage.setItem(LS_ADD, JSON.stringify(list)); } catch (e) {}
+  loadBets(); render();
+  var nw = S.bets.length - before;
+  $('pasteMsg').textContent = nw + ' new bet' + (nw === 1 ? '' : 's') + ' added to the ' + before + ' already here' + (p.bets.length - nw ? '; ' + (p.bets.length - nw) + ' were already here and skipped' : '') + '. Total now ' + S.bets.length + '.';
+  $('newpaste').value = '';
+});
+$('resetPaste').addEventListener('click', function () {
+  MEM = []; try { localStorage.removeItem(LS_ADD); localStorage.removeItem(LS_KEY); } catch (e) {}
+  loadBets(); render(); $('pasteMsg').textContent = 'Removed the bets you pasted in. Total now ' + S.bets.length + '.';
+});
+
+document.addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-sec'); if (k) { S.sec[k] = e.target.open; } }, true);
+loadBets();
+render();
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>
