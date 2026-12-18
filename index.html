@@ -3321,7 +3321,7 @@ function render() {
 
   var betGames = {};
   scope.forEach(function (b) { b.legs.forEach(function (l) { if (l.st.g) betGames[gkey(l.away, l.home)] = true; }); });
-  var gs = Object.keys(S.games).filter(function (k) { var g = S.games[k]; return g.week === CURRENT_WEEK || (g.week === CURRENT_WEEK + 1 && betGames[k]); })
+  var gs = Object.keys(S.games).filter(function (k) { var g = S.games[k]; return (g.week === CURRENT_WEEK || g.week === CURRENT_WEEK + 1) && betGames[k]; })
     .sort(function (a, b) { return S.games[a].date < S.games[b].date ? -1 : S.games[a].date > S.games[b].date ? 1 : 0; });
   gs.forEach(function (k, i) { S.games[k].ord = i; });
   var lastWk = null;
