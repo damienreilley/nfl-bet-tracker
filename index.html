@@ -202,6 +202,67 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
   <span id="pasteMsg"></span>
 </details>
 
+<script type="text/plain" id="paste3">NFL week 15 bets 12-17-26 7:31pm - spread parlay (transcribed from screenshot)
+
+Bets placed in: Pennsylvania
+
+7 leg parlay
++4985
+Los Angeles Chargers +9.5 Spread, Pittsburgh Steelers Moneyline, Kansas City Chiefs Moneyline, Denver Broncos +2.5 Spread, Miami Dolphins +3.5 Spread, Carolina Panthers +2.5 Spread, San Francisco 49ers -2.5 Spread
+
+Los Angeles Chargers +9.5
+-108
+SPREAD
+San Francisco 49ers @ Los Angeles Chargers
+8:16PM ET
+
+Pittsburgh Steelers
+-152
+Moneyline
+Baltimore Ravens @ Pittsburgh Steelers
+SUN 1:01PM ET
+
+Kansas City Chiefs
+-700
+Moneyline
+New England Patriots @ Kansas City Chiefs
+MON 8:16PM ET
+
+Denver Broncos +2.5
++100
+SPREAD
+Buffalo Bills @ Denver Broncos
+DEC 25, 4:31PM ET
+
+Miami Dolphins +3.5
+-105
+SPREAD
+Los Angeles Chargers @ Miami Dolphins
+DEC 27, 1:00PM ET
+
+Carolina Panthers +2.5
+-115
+SPREAD
+Carolina Panthers @ Pittsburgh Steelers
+DEC 27, 1:00PM ET
+
+San Francisco 49ers -2.5
+-110
+SPREAD
+San Francisco 49ers @ Kansas City Chiefs
+DEC 27, 4:25PM ET
+$0.77
+TOTAL WAGER
+$39.16
+TOTAL PAYOUT
+Cash out $0.77
+
+Reuse
+
+Share
+BET ID: us-pa:01ma38zb2deset23v7dh2tm7vd
+PLACED: 12/17/2026 7:31PM ET
+</script>
 <script type="text/plain" id="paste2">NFL week 15 bets 12-17-26 7pm
 
 
@@ -3121,8 +3182,18 @@ function parseBlock(L) {
   for (var i = 0; i < L.length; i++) {
     var m = /^(\d+) leg parlay$/i.exec(L[i]);
     if (m) { bet.type = 'parlay'; bet.nLegs = +m[1]; if (ODDS_RE.test(L[i + 1] || '')) bet.odds = L[i + 1]; }
-    if (ODDS_RE.test(L[i + 1] || '') && /^moneyline$/i.test(L[i + 2] || '')) {
-      var leg = { pick: L[i], odds: L[i + 1], away: '', home: '', when: '' };
+    var legType = null;
+    if (ODDS_RE.test(L[i + 1] || '')) {
+      if (/^moneyline$/i.test(L[i + 2] || '')) legType = 'ml';
+      else if (/^spread$/i.test(L[i + 2] || '')) legType = 'spread';
+    }
+    if (legType) {
+      var pickRaw = L[i], pickTeam = pickRaw, hcap = null;
+      if (legType === 'spread') {
+        var hm = /^(.*?)\s+([+-]\d+(?:\.\d+)?)$/.exec(pickRaw);
+        if (hm) { pickTeam = hm[1].trim(); hcap = parseFloat(hm[2]); }
+      }
+      var leg = { pick: pickTeam, raw: pickRaw, type: legType, hcap: hcap, odds: L[i + 1], away: '', home: '', when: '' };
       var g = L[i + 3] || '';
       if (g.indexOf(' @ ') > 0) {
         var p = g.split(' @ ');
@@ -3133,7 +3204,7 @@ function parseBlock(L) {
         while (k < L.length && /^\d+$/.test(L[k])) k++;
         leg.home = L[k] || '';
       }
-      leg.bad = !(leg.pick === leg.away || leg.pick === leg.home);
+      leg.bad = !(leg.pick === leg.away || leg.pick === leg.home) || (legType === 'spread' && hcap === null);
       bet.legs.push(leg);
     }
     if (/^TOTAL WAGER$/i.test(L[i])) bet.wager = money(L[i - 1]);
@@ -3187,8 +3258,10 @@ function legStatus(leg, games) {
   if (!g) return { code: 'unknown', g: null };
   var home = leg.pick === g.home;
   var mine = home ? g.homeScore : g.awayScore, theirs = home ? g.awayScore : g.homeScore;
-  if (g.state === 'post') return { code: mine > theirs ? 'won' : (mine < theirs ? 'lost' : 'push'), g: g };
-  if (g.state === 'in') return { code: mine > theirs ? 'winning' : (mine < theirs ? 'losing' : 'tied'), g: g };
+  // Spread: the pick covers when (its score + handicap) beats the opponent's score.
+  var margin = (leg.type === 'spread') ? (mine - theirs + (leg.hcap || 0)) : (mine - theirs);
+  if (g.state === 'post') return { code: margin > 0 ? 'won' : (margin < 0 ? 'lost' : 'push'), g: g };
+  if (g.state === 'in') return { code: margin > 0 ? 'winning' : (margin < 0 ? 'losing' : 'tied'), g: g };
   return { code: 'upcoming', g: g };
 }
 
@@ -3295,7 +3368,7 @@ function cardHtml(b) {
       (g && g.state === 'in' ? ' · ' + g.detail : '');
     var st = LABEL[code] || l.odds || (g ? fmtET(g.date).replace(' ET', '') : (l.when || 'no score'));
     h += '<div class="leg s-' + code + (S.game && gkey(l.away, l.home) === S.game ? ' hl' : '') + '"><span class="stripe"></span>' +
-      '<span><span class="pl">' + esc(nick(l.pick)) + '</span><br><span class="mk">' + esc(sub) + '</span></span>' +
+      '<span><span class="pl">' + esc(nick(l.pick) + (l.type === 'spread' && l.hcap != null ? ' ' + (l.hcap > 0 ? '+' : '') + l.hcap : '')) + '</span><br><span class="mk">' + esc(sub) + '</span></span>' +
       '<span class="st">' + esc(st) + '</span></div>';
   });
   h += '<div class="cf"><span>' + usd(b.wager) + ' wager</span><b>' + usd(b.payout) + ' payout</b></div></div>';
