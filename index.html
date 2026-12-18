@@ -3189,18 +3189,18 @@ function legStatus(leg, games) {
 }
 
 function evalBet(bet, games) {
-  var c = { won: 0, lost: 0, push: 0, winning: 0, losing: 0, tied: 0, upcoming: 0, unknown: 0 }, maxWeek = 0, minWeek = 99, hasCurrentOrEarlier = false, known = true;
+  var c = { won: 0, lost: 0, push: 0, winning: 0, losing: 0, tied: 0, upcoming: 0, unknown: 0 }, maxWeek = 0, minWeek = 99, inWindow = false, known = true;
   bet.legs.forEach(function (leg) {
     var s = legStatus(leg, games); leg.st = s; c[s.code]++;
-    if (s.g) { maxWeek = Math.max(maxWeek, s.g.week); minWeek = Math.min(minWeek, s.g.week); if (s.g.week <= CURRENT_WEEK) hasCurrentOrEarlier = true; } else known = false;
+    if (s.g) { maxWeek = Math.max(maxWeek, s.g.week); minWeek = Math.min(minWeek, s.g.week); if (s.g.week === CURRENT_WEEK || s.g.week === CURRENT_WEEK + 1) inWindow = true; } else known = false;
   });
   bet.c = c;
   bet.maxWeek = known ? maxWeek : 99;
   bet.minWeek = minWeek;
-  // Two-week parlays: keep any bet with at least one leg in the current week or earlier.
-  // A later-week (e.g. Week 16) leg is shown as upcoming and NEVER drops the bet.
-  // Drop a bet only when it is purely future (no current-or-earlier leg at all).
-  bet.inScope = hasCurrentOrEarlier;
+  // Two-week cycle: keep any bet with at least one leg in the current week OR the next week
+  // (Week 15 or Week 16). A bet whose only live legs are next-week is still kept.
+  // Earlier-week legs show as settled (won/lost). Drop only a bet with no Week 15/16 leg.
+  bet.inScope = inWindow;
   bet.status = c.lost ? 'lost' : (c.won + c.push === bet.legs.length ? 'won' : 'open');
   return bet;
 }
@@ -3315,10 +3315,12 @@ function render() {
     '<span><b style="color:var(--red)">' + t.lost + '</b> dead</span>' +
     '<span><b>' + usd(t.alivePay) + '</b> payout still alive</span>';
 
-  var gs = Object.keys(S.games).filter(function (k) { return S.games[k].week === CURRENT_WEEK; })
+  var betGames = {};
+  scope.forEach(function (b) { b.legs.forEach(function (l) { if (l.st.g) betGames[gkey(l.away, l.home)] = true; }); });
+  var gs = Object.keys(S.games).filter(function (k) { var g = S.games[k]; return g.week === CURRENT_WEEK || (g.week === CURRENT_WEEK + 1 && betGames[k]); })
     .sort(function (a, b) { return S.games[a].date < S.games[b].date ? -1 : S.games[a].date > S.games[b].date ? 1 : 0; });
   gs.forEach(function (k, i) { S.games[k].ord = i; });
-  $('strip').innerHTML = '<div class="sbh">Week ' + CURRENT_WEEK + ' games, by kickoff. Click a game to pull up its bets.</div>' + gs.map(function (k) {
+  $('strip').innerHTML = '<div class="sbh">Week ' + CURRENT_WEEK + ' games, plus Week ' + (CURRENT_WEEK + 1) + ' games you have bets on, by kickoff. Click a game to pull up its bets.</div>' + gs.map(function (k) {
     var g = S.games[k], sc = g.state !== 'pre', na = 0, nh = 0;
     scope.forEach(function (b) { b.legs.forEach(function (l) { if (gkey(l.away, l.home) === k) { if (l.pick === g.away) na++; else nh++; } }); });
     var stt = g.state === 'pre' ? fmtET(g.date).replace(' ET', '') : g.detail;
@@ -3340,7 +3342,7 @@ function render() {
     }).join('') + '<span class="brk"></span>' +
     '';
 
-  $('note').textContent = (later ? later + ' bet' + (later === 1 ? '' : 's') + ' left out: no Week ' + CURRENT_WEEK + ' leg (all games are in a later week). ' : '') +
+  $('note').textContent = (later ? later + ' bet' + (later === 1 ? '' : 's') + ' left out: no Week ' + CURRENT_WEEK + ' or Week ' + (CURRENT_WEEK + 1) + ' leg. ' : '') +
     '' +
     (S.custom ? 'Using a paste you entered in this browser, not the original file.' : '');
 
