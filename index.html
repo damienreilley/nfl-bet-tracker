@@ -178,6 +178,10 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
   .sgl{width:100%}
   html,body{overflow-x:hidden}
 }
+
+/* week group headers in the games pane */
+.wkhdr{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:.01em;padding:10px 4px 6px;margin-top:12px;border-top:2px solid var(--blue)}
+.wkhdr:first-child{margin-top:0;border-top:0;padding-top:2px}
 </style>
 </head>
 <body>
@@ -3320,7 +3324,8 @@ function render() {
   var gs = Object.keys(S.games).filter(function (k) { var g = S.games[k]; return g.week === CURRENT_WEEK || (g.week === CURRENT_WEEK + 1 && betGames[k]); })
     .sort(function (a, b) { return S.games[a].date < S.games[b].date ? -1 : S.games[a].date > S.games[b].date ? 1 : 0; });
   gs.forEach(function (k, i) { S.games[k].ord = i; });
-  $('strip').innerHTML = '<div class="sbh">Week ' + CURRENT_WEEK + ' games, plus Week ' + (CURRENT_WEEK + 1) + ' games you have bets on, by kickoff. Click a game to pull up its bets.</div>' + gs.map(function (k) {
+  var lastWk = null;
+  $('strip').innerHTML = gs.map(function (k) {
     var g = S.games[k], sc = g.state !== 'pre', na = 0, nh = 0;
     scope.forEach(function (b) { b.legs.forEach(function (l) { if (gkey(l.away, l.home) === k) { if (l.pick === g.away) na++; else nh++; } }); });
     var stt = g.state === 'pre' ? fmtET(g.date).replace(' ET', '') : g.detail;
@@ -3328,7 +3333,8 @@ function render() {
       return '<div class="tr' + (lead ? ' lead' : '') + '"><span class="tn">' + esc(nick(team)) + '</span><span class="nb">' +
         (nb ? nb + ' bet' + (nb === 1 ? '' : 's') : '') + '</span><span class="ts">' + (sc ? score : '') + '</span></div>';
     }
-    return '<div class="gm' + (S.game === k ? ' sel' : '') + '" data-g="' + esc(k) + '"><div class="gt">' +
+    var hdr = (g.week !== lastWk) ? (lastWk = g.week, '<div class="wkhdr">Week ' + g.week + '</div>') : '';
+    return hdr + '<div class="gm' + (S.game === k ? ' sel' : '') + '" data-g="' + esc(k) + '"><div class="gt">' +
       row(g.away, g.awayScore, na, sc && g.awayScore > g.homeScore) + row(g.home, g.homeScore, nh, sc && g.homeScore > g.awayScore) +
       '</div><div class="gs' + (g.state === 'in' ? ' in' : '') + '">' + esc(stt) + '</div></div>';
   }).join('');
@@ -3468,6 +3474,7 @@ $('resetPaste').addEventListener('click', function () {
 });
 
 document.addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-sec'); if (k) { S.sec[k] = e.target.open; } }, true);
+(function () { var hw = 'NFL Week ' + CURRENT_WEEK + ' & ' + (CURRENT_WEEK + 1); document.title = hw + ' - LIVE Bet Tracker'; var h = document.querySelector('h1'); if (h) h.innerHTML = hw + ' &mdash; LIVE Bet Tracker'; })();
 loadBets();
 render();
 refresh();
