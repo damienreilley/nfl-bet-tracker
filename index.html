@@ -218,8 +218,8 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
 <div id="strip"></div>
 <div id="controls"></div>
 <div id="note"></div>
-<div id="scen"></div>
 <main id="cards"></main>
+<div id="scen"></div>
 <details class="paste"><summary>Add bets: paste the FanDuel text for new bets. They are added to the bets already here.</summary>
   <textarea id="newpaste" placeholder="Paste new FanDuel bets here"></textarea>
   <button id="applyPaste">Add these bets</button> <button id="resetPaste">Remove the bets I pasted in</button>
@@ -9971,30 +9971,22 @@ function render() {
   var inAlive = inBets.filter(function (b) { return b.status === 'open'; }).length;
   var pickNames = Object.keys(S.pick).map(function (k) { return nick(S.pick[k]); });
   var teamList = pickNames.length <= 1 ? (pickNames[0] || '') : pickNames.slice(0, -1).join(', ') + ' or ' + pickNames[pickNames.length - 1];
-  var effSV = (nPick && S.scenView === 'in' && inBets.length) ? 'in' : null;
-  $('scen').innerHTML = og.length ? '<details class="scbox" data-sec="scen"' + (S.sec.scen ? ' open' : '') + '><summary class="sch"><span class="scchev">&#9656;</span>Scenario <small>pick one or more teams to see which of your bets they are in</small></summary><div class="scbody">' +
+  // The scenario lives at the bottom of the page and is self-contained: the team picker plus, inline
+  // right below it, the bets those teams are in. It does not touch the main bet list above.
+  var scenResults = '';
+  if (nPick) {
+    var svbl = inBets.slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
+    var verb = pickNames.length === 1 ? 'is' : 'are';
+    scenResults = '<div class="sec scenres"><div class="sech">' + esc(teamList) + ' ' + verb + ' in these bets' +
+      '<small>' + svbl.length + ' bet' + (svbl.length === 1 ? '' : 's') + ' · ' + usd(tsum(svbl, 'payout')) + ' payout · ' + inAlive + ' still active</small></div>' +
+      (svbl.length ? '<div class="grid">' + svbl.map(cardHtml).join('') + '</div>' : '<div id="empty">None of your bets include ' + esc(teamList) + '.</div>') + '</div>';
+  }
+  $('scen').innerHTML = og.length ? '<details class="scbox" data-sec="scen"' + (S.sec.scen ? ' open' : '') + '><summary class="sch"><span class="scchev">&#9656;</span>Scenario <small>pick one or more teams &mdash; the bets they are in show here</small></summary><div class="scbody">' +
     (nPick ? '<div class="svtop"><button class="svclear" data-pk="clear">Clear picks</button></div>' : '') +
     grpGames() +
-    (nPick
-      ? '<div class="svrow"><button class="svchip' + (effSV ? ' on' : '') + '" data-sv="in"><b>' + esc(teamList) + '</b> ' + (pickNames.length === 1 ? 'is' : 'are') + ' in <b>' + inBets.length + '</b> of your bets · ' + usd(tsum(inBets, 'payout')) + ' payout</button></div>' +
-        '<div class="svhint">' + (effSV
-          ? 'Showing those ' + inBets.length + ' bet' + (inBets.length === 1 ? '' : 's') + ' below — click the highlighted result again to go back to the full list.'
-          : 'Click the result above to show those bets below' + (inBets.length ? ' — ' + inAlive + ' of them still active.' : '.'))
-        + '</div>'
-      : '<div class="scr mut">Pick one or more teams above.</div>') +
+    (nPick ? '' : '<div class="scr mut">Pick one or more teams above to see which of your bets they are in.</div>') +
+    scenResults +
     '</div></details>' : '';
-
-  if (effSV) {
-    var svbl = inBets.slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
-    $('cards').innerHTML = '<div class="sec"><div class="sech">Scenario — ' + esc(teamList) + ' ' + (pickNames.length === 1 ? 'is' : 'are') + ' in these bets' +
-      '<small>' + svbl.length + ' bet' + (svbl.length === 1 ? '' : 's') + ' · ' + usd(tsum(svbl, 'payout')) + ' payout</small></div>' +
-      '<div class="grid">' + svbl.map(cardHtml).join('') + '</div></div>';
-    $('dot').className = S.err ? 'bad' : (S.lastOk ? 'ok' : '');
-    $('upd').textContent = S.lastOk ? 'Scores updated ' + S.lastOk.toLocaleTimeString('en-US', { timeZone: 'America/New_York' }) + ' ET · auto-refresh every 30s' : 'Loading live scores…';
-    $('err').style.display = S.err ? 'block' : 'none';
-    $('err').textContent = S.err ? 'Live scores could not be loaded (' + S.err + '). ' + (S.lastOk ? 'Showing the last scores received.' : 'Showing bets without scores.') + ' Retrying every 30s.' : '';
-    return;
-  }
   var list = S.bets.filter(visible);
   var rank = { open: 0, won: 1, lost: 2 };
   function sv(b) {
@@ -10055,24 +10047,22 @@ function render() {
 }
 
 document.addEventListener('click', function (e) {
-  // The card display has one active driver at a time: a selected game, a scenario pick, or Upcoming.
-  // Entering one clears the others so there is never a conflicting/stale selection.
+  // The Scenario (bottom of page) is its own self-contained region, independent of the main list.
+  // The main list has one driver at a time: a selected game, Upcoming, or the Show filter.
   var pk = e.target.closest('[data-pk]');
   if (pk) {
     var pv = pk.getAttribute('data-pk');
-    if (pv === 'clear') { S.pick = {}; S.scenView = null; }
-    else { var pi = pv.lastIndexOf('~'), pg = pv.slice(0, pi), pt = pv.slice(pi + 1); if (S.pick[pg] === pt) { delete S.pick[pg]; } else { S.pick[pg] = pt; } S.game = null; S.up = false; }
+    if (pv === 'clear') { S.pick = {}; }
+    else { var pi = pv.lastIndexOf('~'), pg = pv.slice(0, pi), pt = pv.slice(pi + 1); if (S.pick[pg] === pt) { delete S.pick[pg]; } else { S.pick[pg] = pt; } }
     render(); return;
   }
-  var svb = e.target.closest('[data-sv]');
-  if (svb) { var svk = svb.getAttribute('data-sv'); S.scenView = (S.scenView === svk) ? null : svk; S.game = null; S.up = false; render(); return; }
   var ubtn = e.target.closest('[data-up]');
-  if (ubtn) { S.up = !S.up; if (S.up) { S.game = null; S.pick = {}; S.scenView = null; } render(); return; }
+  if (ubtn) { S.up = !S.up; if (S.up) { S.game = null; } render(); return; }
   var sb = e.target.closest('[data-s]');
   if (sb) { var sk = sb.getAttribute('data-s'); if (S.sort === sk && sk !== 'fd') { S.dir = -S.dir; } else { S.sort = sk; S.dir = -1; } render(); return; }
   var f = e.target.closest('[data-f]'), g = e.target.closest('[data-g]');
-  if (f) { S.filter = f.getAttribute('data-f'); S.game = null; S.up = false; S.pick = {}; S.scenView = null; render(); }
-  else if (g) { var k = g.getAttribute('data-g'); S.game = S.game === k ? null : k; if (S.game) { S.up = false; S.pick = {}; S.scenView = null; } render(); }
+  if (f) { S.filter = f.getAttribute('data-f'); S.game = null; S.up = false; render(); }
+  else if (g) { var k = g.getAttribute('data-g'); S.game = S.game === k ? null : k; if (S.game) { S.up = false; } render(); }
 });
 document.addEventListener('change', function (e) {
   if (e.target.id === 'sort') { S.sort = e.target.value; render(); }
