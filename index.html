@@ -13394,10 +13394,11 @@ function render() {
       '<small>' + svbl.length + ' bet' + (svbl.length === 1 ? '' : 's') + ' · ' + usd(tsum(svbl, 'payout')) + ' payout · ' + inAlive + ' still active</small></div>' +
       (svbl.length ? '<div class="grid">' + svbl.map(cardHtml).join('') + '</div>' : '<div id="empty">None of your bets include ' + esc(teamList) + '.</div>') + '</div>';
   }
+  // Team buttons come first and never move; Clear picks and the results render below them, so
+  // selecting a team does not shift the buttons (you can click the same team again in place).
   $('scen').innerHTML = og.length ? '<details class="scbox" data-sec="scen"' + (S.sec.scen ? ' open' : '') + '><summary class="sch"><span class="scchev">&#9656;</span>Scenario <small>pick one or more teams &mdash; the bets they are in show here</small></summary><div class="scbody">' +
-    (nPick ? '<div class="svtop"><button class="svclear" data-pk="clear">Clear picks</button></div>' : '') +
     grpGames() +
-    (nPick ? '' : '<div class="scr mut">Pick one or more teams above to see which of your bets they are in.</div>') +
+    (nPick ? '<div class="svtop"><button class="svclear" data-pk="clear">Clear picks</button></div>' : '<div class="scr mut">Pick one or more teams above to see which of your bets they are in.</div>') +
     scenResults +
     '</div></details>' : '';
   var list = S.bets.filter(visible);
@@ -13437,19 +13438,13 @@ function render() {
   var body = '';
   var payAll = list.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
   if (list.length) {
-    if (S.filter === 'all') {
-      // All = every bet (active + dead + won) together in one combined list, sorted; no status split.
-      body = '<div class="sec"><div class="sech">' + (top ? 'Other bets' : 'All bets') +
-        '<small>' + list.length + ' bet' + (list.length === 1 ? '' : 's') + ' · ' + usd(payAll) + ' payout</small></div>' +
-        '<div class="grid">' + list.map(cardHtml).join('') + '</div></div>';
-    } else {
-      // Single-status view (Alive / Won / Dead), each a collapsible section.
-      var key = S.filter, label = key === 'open' ? 'Active bets' : key === 'won' ? 'Won' : 'Dead';
-      var isOpen = (key in S.sec) ? S.sec[key] : (key !== 'lost'); // Dead defaults collapsed; Alive/Won default open
-      body = '<details class="sec" data-sec="' + key + '"' + (isOpen ? ' open' : '') + '><summary>' + label +
-        '<small>' + list.length + ' bet' + (list.length === 1 ? '' : 's') + ' · ' + usd(payAll) + ' payout' + (isOpen ? '' : ' · click to open') + '</small></summary>' +
-        '<div class="grid">' + list.map(cardHtml).join('') + '</div></details>';
-    }
+    // Every view (All / Alive / Dead / Won) is one collapsible section.
+    var key = S.filter;
+    var label = key === 'all' ? (top ? 'Other bets' : 'All bets') : key === 'open' ? 'Active bets' : key === 'won' ? 'Won' : 'Dead';
+    var isOpen = (key in S.sec) ? S.sec[key] : (key !== 'lost'); // Dead defaults collapsed; the rest default open
+    body = '<details class="sec" data-sec="' + key + '"' + (isOpen ? ' open' : '') + '><summary>' + label +
+      '<small>' + list.length + ' bet' + (list.length === 1 ? '' : 's') + ' · ' + usd(payAll) + ' payout' + (isOpen ? '' : ' · click to open') + '</small></summary>' +
+      '<div class="grid">' + list.map(cardHtml).join('') + '</div></details>';
   }
   $('cards').innerHTML = top + body + ((top || body) ? '' : '<div id="empty">No bets to show.</div>');
 
