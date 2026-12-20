@@ -182,6 +182,10 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
 /* week group headers in the games pane */
 .wkhdr{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:.01em;padding:10px 4px 6px;margin-top:12px;border-top:2px solid var(--blue)}
 .wkhdr:first-child{margin-top:0;border-top:0;padding-top:2px}
+
+/* FanDuel bet id on each card: small, selectable, searchable */
+.cfid{padding:2px 12px 10px;font-size:11px;color:var(--mut)}
+.cfid .idv{user-select:all;-webkit-user-select:all;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -9796,7 +9800,7 @@ var ICON = { won: '✓', lost: '✕', push: '=', winning: '▲', losing: '▼', 
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-function usd(n) { return '$' + (n || 0).toFixed(2); }
+function usd(n) { return '$' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function chip(team, score) {
   var c = COLORS[nick(team)] || ['#dddddd', '#000000'];
   return '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(nick(team)) + (score == null ? '' : ' ' + score) + '</span>';
@@ -9868,7 +9872,9 @@ function cardHtml(b) {
       '<span><span class="pl">' + esc(legLabel(l)) + '</span><br><span class="mk">' + esc(sub) + '</span></span>' +
       '<span class="st">' + esc(st) + '</span></div>';
   });
-  h += '<div class="cf"><span>' + usd(b.wager) + ' wager</span><b>' + usd(b.payout) + ' payout</b></div></div>';
+  h += '<div class="cf"><span>' + usd(b.wager) + ' wager</span><b>' + usd(b.payout) + ' payout</b></div>';
+  if (b.id) h += '<div class="cfid">Bet ID: <span class="idv">' + esc(b.id) + '</span></div>';
+  h += '</div>';
   return h;
 }
 
@@ -9993,18 +9999,24 @@ function render() {
       '<div class="subh"><small style="margin-left:0">' + usd(upay) + ' payout</small></div><div class="grid">' + ub.map(cardHtml).join('') + '</div></div>';
     list = list.filter(function (b) { return !allUp(b); });
   }
-  var secs = [
-    ['open', 'Active bets', function (b) { return b.status === 'open'; }],
-    ['won', 'Won', function (b) { return b.status === 'won'; }],
-    ['lost', 'Dead', function (b) { return b.status === 'lost'; }]];
-  $('cards').innerHTML = top + secs.map(function (s) {
-    var bl = list.filter(s[2]); if (!bl.length) return '';
-    var pay = bl.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
-    if (s[0] === 'lost') return '<details class="sec" data-sec="lost"' + (S.sec.lost ? ' open' : '') + '><summary>Dead<small>' + bl.length + ' bet' + (bl.length === 1 ? '' : 's') + ' · ' + usd(pay) + ' payout' + (S.sec.lost ? '' : ' · click to open') + '</small></summary><div class="grid">' + bl.map(cardHtml).join('') + '</div></details>';
-    return '<div class="sec"><div class="sech">' + (top && s[0] === 'open' ? 'Other active bets' : s[1]) +
-      '<small>' + bl.length + ' bet' + (bl.length === 1 ? '' : 's') + ' · ' + usd(pay) + ' payout</small></div>' +
-      '<div class="grid">' + bl.map(cardHtml).join('') + '</div></div>';
-  }).join('') || (top ? '' : '<div id="empty">No bets to show.</div>');
+  var body = '';
+  var payAll = list.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
+  if (list.length) {
+    if (S.filter === 'all') {
+      // All = every bet (active + dead + won) together in one combined list, sorted; no status split.
+      body = '<div class="sec"><div class="sech">' + (top ? 'Other bets' : 'All bets') +
+        '<small>' + list.length + ' bet' + (list.length === 1 ? '' : 's') + ' · ' + usd(payAll) + ' payout</small></div>' +
+        '<div class="grid">' + list.map(cardHtml).join('') + '</div></div>';
+    } else {
+      // Single-status view (Alive / Won / Dead), each a collapsible section.
+      var key = S.filter, label = key === 'open' ? 'Active bets' : key === 'won' ? 'Won' : 'Dead';
+      var isOpen = (key in S.sec) ? S.sec[key] : (key !== 'lost'); // Dead defaults collapsed; Alive/Won default open
+      body = '<details class="sec" data-sec="' + key + '"' + (isOpen ? ' open' : '') + '><summary>' + label +
+        '<small>' + list.length + ' bet' + (list.length === 1 ? '' : 's') + ' · ' + usd(payAll) + ' payout' + (isOpen ? '' : ' · click to open') + '</small></summary>' +
+        '<div class="grid">' + list.map(cardHtml).join('') + '</div></details>';
+    }
+  }
+  $('cards').innerHTML = top + body + ((top || body) ? '' : '<div id="empty">No bets to show.</div>');
 
   $('dot').className = S.err ? 'bad' : (S.lastOk ? 'ok' : '');
   $('upd').textContent = S.lastOk ? 'Scores updated ' + S.lastOk.toLocaleTimeString('en-US', { timeZone: 'America/New_York' }) + ' ET · auto-refresh every 30s' : 'Loading live scores…';
