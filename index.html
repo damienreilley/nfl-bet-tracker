@@ -26,6 +26,8 @@ button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .gm.sel{outline:3px solid var(--blue)}
 .gm small{color:var(--mut)}
 #controls{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px 0;font-size:13px}
+#controls [data-f] b,#controls [data-up] b{opacity:.65;font-weight:700;margin-left:2px}
+#controls [data-f].on b,#controls [data-up].on b{opacity:.9}
 #controls label{display:flex;align-items:center;gap:5px}
 #note{padding:6px 12px 0;font-size:12px;color:var(--mut)}
 #err{margin:8px 12px 0;padding:6px 10px;background:#fdecea;border:1px solid #f1b0ab;border-radius:6px;color:#8a1c1c;display:none}
@@ -9926,8 +9928,9 @@ function render() {
       '</div><div class="gs' + (g.state === 'in' ? ' in' : '') + '">' + esc(stt) + '</div></div>';
   }).join('');
 
-  var fb = function (v, txt) { return '<button data-f="' + v + '" class="' + (S.filter === v ? 'on' : '') + '">' + txt + '</button>'; };
-  $('controls').innerHTML = 'Show: ' + fb('all', 'All') + fb('open', 'Alive') + fb('lost', 'Dead') + fb('won', 'Won') + '<button data-up="1" class="' + (S.up ? 'on' : '') + '">Upcoming</button>' +
+  var nUp = scope.filter(function (b) { return b.status === 'open' && b.c.upcoming === b.legs.length; }).length;
+  var fb = function (v, txt, n) { return '<button data-f="' + v + '" class="' + (S.filter === v ? 'on' : '') + '">' + txt + ' <b>' + n + '</b></button>'; };
+  $('controls').innerHTML = 'Show: ' + fb('all', 'All', scope.length) + fb('open', 'Alive', t.open) + fb('lost', 'Dead', t.lost) + fb('won', 'Won', t.won) + '<button data-up="1" class="' + (S.up ? 'on' : '') + '">Upcoming <b>' + nUp + '</b></button>' +
     '<span class="brk"></span><span>Sort:</span>' +
     [['fd', 'FanDuel order'], ['legs', 'Legs'], ['hit', 'Legs hit'], ['pct', '% legs hit'], ['prog', 'Leg progress'], ['payout', 'Payout'], ['odds', 'Odds'], ['wager', 'Wager']].map(function (o) {
       var on = S.sort === o[0];
@@ -10001,16 +10004,16 @@ function render() {
   }
   $('scen').innerHTML = (og.length || fg.length) ? '<div class="scbox"><div class="sch">Scenario <small>click the teams you assume win, then click a result to see those bets below</small>' + (nPick ? '<button data-pk="clear">Clear picks</button>' : '') + '</div>' +
     grpGames() +
-    (nPick ? '<div class="svrow"><span class="svlbl">If your picks hold:</span>' + svchip('win', 'Win', 'var(--green)', sw) + svchip('undecided', 'Undecided', 'var(--amber)', so) + svchip('lose', 'Lose', 'var(--red)', sl) + '</div>' +
+    (nPick ? '<div class="svrow"><span class="svlbl">If your picks hold:</span>' + svchip('undecided', 'Still alive', 'var(--amber)', so) + svchip('lose', 'Dead', 'var(--red)', sl) + svchip('win', 'Cashed', 'var(--green)', sw) + '</div>' +
       '<div class="svhint">' + (effSV
-        ? 'Showing the ' + (effSV === 'win' ? 'winning' : effSV === 'lose' ? 'losing' : 'undecided') + ' bets below — click the highlighted result again to go back to the full list.'
-        : 'Click a result above to show those bets below. Win: every remaining leg cashes under your picks. Lose: at least one leg is killed. Undecided: still needs a game you have not picked. Spread legs resolve only when a pick guarantees the cover or the loss; totals always stay undecided.')
+        ? 'Showing the ' + (effSV === 'win' ? 'cashed' : effSV === 'lose' ? 'dead' : 'still-alive') + ' bets below — click the highlighted result again to go back to the full list.'
+        : 'These update with every pick; click one to show those bets below. Still alive: your picks keep it alive but it still needs games you have not picked. Dead: a pick kills at least one of its legs. Cashed: the whole bet has won (needs every game in it picked or already final). Spread legs resolve only when a pick guarantees the cover or the loss; totals stay open.')
       + '</div>'
       : '<div class="scr mut">Nothing picked yet.</div>') + fin + '</div>' : '';
 
   if (effSV) {
     var svbl = scenSet[S.scenView].slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
-    var svlabel = { win: 'bets that win if your picks hold', undecided: 'bets still undecided by your picks', lose: 'bets killed by your picks' }[S.scenView];
+    var svlabel = { win: 'bets that have cashed under your picks', undecided: 'bets still alive under your picks', lose: 'bets killed by your picks' }[S.scenView];
     var svpay = svbl.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
     $('cards').innerHTML = '<div class="sec"><div class="sech">Scenario — ' + svlabel +
       '<small>' + svbl.length + ' bet' + (svbl.length === 1 ? '' : 's') + ' · ' + usd(svpay) + ' payout</small></div>' +
