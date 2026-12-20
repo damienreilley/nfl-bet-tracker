@@ -144,6 +144,13 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
 .sgm button:last-child{border-radius:0 6px 6px 0}
 .scr{margin-top:12px;font-size:16px}
 .scr.mut{color:var(--mut);font-size:13px}
+.svrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.svchip{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}
+.svchip .svdot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.svchip b{font-size:15px}
+.svchip:hover{border-color:var(--blue)}
+.svchip.on{border-color:var(--ink);background:#eef2f7;box-shadow:0 0 0 1px var(--ink) inset}
+.svhint{margin-top:9px;font-size:12px;color:var(--mut);line-height:1.5}
 .stbl{border-collapse:collapse;margin-top:6px;font-size:14px;font-variant-numeric:tabular-nums}
 .stbl th{background:#f6f8fa;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .stbl th,.stbl td{padding:5px 16px;text-align:right;border-bottom:1px solid var(--line)}
@@ -9792,7 +9799,7 @@ var COLORS = {
   Seahawks:['#69BE28','#002244'], Buccaneers:['#6B6257','#FFFFFF'], Titans:['#4B92DB','#0C2340'], Commanders:['#5A1414','#FFB612']
 };
 var LS_KEY = 'nfl-wk' + CURRENT_WEEK + '-paste';
-var S = { bets: [], collapsed: 0, games: {}, haveGames: false, finalWeeks: {}, filter: 'all', sort: 'fd', dir: -1, multi: false, game: null, lastOk: null, err: null, custom: false };
+var S = { bets: [], collapsed: 0, games: {}, haveGames: false, finalWeeks: {}, filter: 'all', sort: 'fd', dir: -1, multi: false, game: null, lastOk: null, err: null, custom: false, scenView: null };
 S.sec = { live: true, wait: false, won: true, lost: false, sopen: false, slose: false };
 S.pick = {};
 var LABEL = { won: 'WON', lost: 'LOST', push: 'TIE - VOID', winning: 'WINNING', losing: 'LOSING', tied: 'TIED' };
@@ -9932,22 +9939,46 @@ function render() {
   var og = gs.filter(function (k) { return S.games[k].state !== 'post'; });
   Object.keys(S.pick).forEach(function (k) { if (og.indexOf(k) < 0) { delete S.pick[k]; } });
   function pbtn(k, tm) { return '<button data-pk="' + esc(k + '~' + tm) + '" class="' + (S.pick[k] === tm ? 'on' : '') + '">' + esc(nick(tm)) + '</button>'; }
-  function grp(title, live) {
-    var ks = og.filter(function (k) { return (S.games[k].state === 'in') === live; });
-    return ks.length ? '<div class="sg">' + (title ? '<span class="sgl">' + title + '</span>' : '') + ks.map(function (k) { var g = S.games[k]; return '<span class="sgm">' + pbtn(k, g.away) + pbtn(k, g.home) + '</span>'; }).join('') + '</div>' : '';
+  function gbtns(ks) { return ks.map(function (k) { var g = S.games[k]; return '<span class="sgm">' + pbtn(k, g.away) + pbtn(k, g.home) + '</span>'; }).join(''); }
+  function grpLabel(label, ks) { return ks.length ? '<div class="sg"><span class="sgl">' + label + '</span>' + gbtns(ks) + '</div>' : ''; }
+  function grpGames() {
+    var out = grpLabel('Games in progress', og.filter(function (k) { return S.games[k].state === 'in'; }));
+    [CURRENT_WEEK, CURRENT_WEEK + 1].forEach(function (wk) {
+      out += grpLabel('Week ' + wk, og.filter(function (k) { return S.games[k].state !== 'in' && S.games[k].week === wk; }));
+    });
+    return out;
   }
   function needOf(b) { return b.legs.filter(function (l) { return l.st.code !== 'won' && l.st.code !== 'push'; }); }
   var fg = gs.filter(function (k) { return S.games[k].state === 'post'; });
   var fin = fg.length ? '<div class="sfin"><span class="sgl">Finished games</span>' + fg.map(function (k) { var g = S.games[k], aw = g.awayScore > g.homeScore, hw = g.homeScore > g.awayScore; return '<span class="sfg">' + (aw ? '<b>' : '') + esc(nick(g.away)) + ' ' + g.awayScore + (aw ? '</b>' : '') + ' @ ' + (hw ? '<b>' : '') + esc(nick(g.home)) + ' ' + g.homeScore + (hw ? '</b>' : '') + '</span>'; }).join('') + '</div>' : '';
   var nPick = Object.keys(S.pick).length, sw = [], so = [], sl = [];
+  // Outcome of one unsettled leg under the assumed winners: 'win' | 'lose' | 'unknown'.
+  // A winner pick settles a moneyline leg outright. For a spread it settles only the guaranteed
+  // cases: a team that wins outright covers any positive or pick'em line (win), and a team that
+  // loses outright fails any negative or pick'em line (lose); laying/getting-points cases where the
+  // margin matters stay unknown. A total can never be settled by a winner pick, so it stays unknown.
+  function legScenario(l) {
+    var p = S.pick[gkey(l.away, l.home)];
+    if (!p) return 'unknown';
+    if (l.type === 'total') return 'unknown';
+    if (l.type === 'spread') {
+      var h = l.hcap || 0;
+      if (p === l.pick) return h >= 0 ? 'win' : 'unknown';
+      return h <= 0 ? 'lose' : 'unknown';
+    }
+    return p === l.pick ? 'win' : 'lose';
+  }
   scope.filter(function (b) { return b.status === 'open'; }).forEach(function (b) {
-    var lose = false, all = true;
+    var lose = false, allWin = true;
     needOf(b).forEach(function (l) {
-      if (l.type === 'total' || l.type === 'spread') { all = false; return; } // a winner pick can't settle a total or a cover
-      var p = S.pick[gkey(l.away, l.home)]; if (!p) { all = false; } else if (p !== l.pick) { lose = true; }
+      var o = legScenario(l);
+      if (o === 'lose') { lose = true; } else if (o !== 'win') { allWin = false; }
     });
-    (lose ? sl : all ? sw : so).push(b);
+    (lose ? sl : allWin ? sw : so).push(b);
   });
+  if (!nPick) { S.scenView = null; }
+  var scenSet = { win: sw, undecided: so, lose: sl };
+  var effSV = (nPick && S.scenView && scenSet[S.scenView]) ? S.scenView : null;
   function tsum(bl, f) { return bl.reduce(function (x, b) { return x + (b[f] || 0); }, 0); }
   function stbl(bl) {
     var bs = bl.slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
@@ -9959,12 +9990,32 @@ function render() {
   function sdet(key, label, bl) {
     return bl.length ? '<details data-sec="' + key + '"' + (S.sec[key] ? ' open' : '') + '><summary><b>' + label + ': ' + bl.length + ' bet' + (bl.length === 1 ? '' : 's') + ' · ' + usd(tsum(bl, 'payout')) + '</b></summary>' + stbl(bl) + '</details>' : '';
   }
-  $('scen').innerHTML = (og.length || fg.length) ? '<div class="scbox"><div class="sch">Scenario <small>click the teams you want to assume win</small>' + (nPick ? '<button data-pk="clear">Clear</button>' : '') + '</div>' +
-    grp('Games in progress', true) + grp('', false) +
-    (nPick ? '<div class="scr"><b>Win: ' + sw.length + ' bet' + (sw.length === 1 ? '' : 's') + ' · ' + usd(tsum(sw, 'payout')) + '</b></div>' + (sw.length ? stbl(sw) : '') +
-      sdet('sopen', 'Not decided by your picks (each still needs a game you have not picked)', so) + sdet('slose', 'Lose', sl)
+  function svchip(key, label, color, bl) {
+    return '<button class="svchip ' + key + (effSV === key ? ' on' : '') + '" data-sv="' + key + '"><span class="svdot" style="background:' + color + '"></span>' +
+      label + ' <b>' + bl.length + '</b> · ' + usd(tsum(bl, 'payout')) + '</button>';
+  }
+  $('scen').innerHTML = (og.length || fg.length) ? '<div class="scbox"><div class="sch">Scenario <small>click the teams you assume win, then click a result to see those bets below</small>' + (nPick ? '<button data-pk="clear">Clear picks</button>' : '') + '</div>' +
+    grpGames() +
+    (nPick ? '<div class="svrow">' + svchip('win', 'Win', 'var(--green)', sw) + svchip('undecided', 'Undecided', 'var(--amber)', so) + svchip('lose', 'Lose', 'var(--red)', sl) + '</div>' +
+      '<div class="svhint">' + (effSV
+        ? 'Showing the ' + (effSV === 'win' ? 'winning' : effSV) + ' bets below — click the highlighted result again to go back to the full list.'
+        : 'Win: every remaining leg cashes under your picks. Lose: at least one leg is killed. Undecided: still needs a game you have not picked. Spread legs resolve only when a pick guarantees the cover or the loss; totals always stay undecided.')
+      + '</div>'
       : '<div class="scr mut">Nothing picked yet.</div>') + fin + '</div>' : '';
 
+  if (effSV) {
+    var svbl = scenSet[S.scenView].slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
+    var svlabel = { win: 'bets that win if your picks hold', undecided: 'bets still undecided by your picks', lose: 'bets killed by your picks' }[S.scenView];
+    var svpay = svbl.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
+    $('cards').innerHTML = '<div class="sec"><div class="sech">Scenario — ' + svlabel +
+      '<small>' + svbl.length + ' bet' + (svbl.length === 1 ? '' : 's') + ' · ' + usd(svpay) + ' payout</small></div>' +
+      (svbl.length ? '<div class="grid">' + svbl.map(cardHtml).join('') + '</div>' : '<div id="empty">No bets in this group under your current picks.</div>') + '</div>';
+    $('dot').className = S.err ? 'bad' : (S.lastOk ? 'ok' : '');
+    $('upd').textContent = S.lastOk ? 'Scores updated ' + S.lastOk.toLocaleTimeString('en-US', { timeZone: 'America/New_York' }) + ' ET · auto-refresh every 30s' : 'Loading live scores…';
+    $('err').style.display = S.err ? 'block' : 'none';
+    $('err').textContent = S.err ? 'Live scores could not be loaded (' + S.err + '). ' + (S.lastOk ? 'Showing the last scores received.' : 'Showing bets without scores.') + ' Retrying every 30s.' : '';
+    return;
+  }
   var list = S.bets.filter(visible);
   var rank = { open: 0, won: 1, lost: 2 };
   function sv(b) {
@@ -10028,16 +10079,18 @@ document.addEventListener('click', function (e) {
   var pk = e.target.closest('[data-pk]');
   if (pk) {
     var pv = pk.getAttribute('data-pk');
-    if (pv === 'clear') { S.pick = {}; } else { var pi = pv.lastIndexOf('~'), pg = pv.slice(0, pi), pt = pv.slice(pi + 1); if (S.pick[pg] === pt) { delete S.pick[pg]; } else { S.pick[pg] = pt; } }
+    if (pv === 'clear') { S.pick = {}; S.scenView = null; } else { var pi = pv.lastIndexOf('~'), pg = pv.slice(0, pi), pt = pv.slice(pi + 1); if (S.pick[pg] === pt) { delete S.pick[pg]; } else { S.pick[pg] = pt; } if (Object.keys(S.pick).length && !S.scenView) { S.scenView = 'win'; } }
     render(); return;
   }
+  var svb = e.target.closest('[data-sv]');
+  if (svb) { var svk = svb.getAttribute('data-sv'); S.scenView = (S.scenView === svk) ? null : svk; render(); return; }
   var ubtn = e.target.closest('[data-up]');
-  if (ubtn) { S.up = !S.up; if (S.up) { S.game = null; } render(); return; }
+  if (ubtn) { S.up = !S.up; if (S.up) { S.game = null; S.scenView = null; } render(); return; }
   var sb = e.target.closest('[data-s]');
   if (sb) { var sk = sb.getAttribute('data-s'); if (S.sort === sk && sk !== 'fd') { S.dir = -S.dir; } else { S.sort = sk; S.dir = -1; } render(); return; }
   var f = e.target.closest('[data-f]'), g = e.target.closest('[data-g]');
-  if (f) { S.filter = f.getAttribute('data-f'); render(); }
-  else if (g) { var k = g.getAttribute('data-g'); S.game = S.game === k ? null : k; if (S.game) { S.up = false; } render(); }
+  if (f) { S.filter = f.getAttribute('data-f'); S.scenView = null; render(); }
+  else if (g) { var k = g.getAttribute('data-g'); S.game = S.game === k ? null : k; if (S.game) { S.up = false; S.scenView = null; } render(); }
 });
 document.addEventListener('change', function (e) {
   if (e.target.id === 'sort') { S.sort = e.target.value; render(); }
