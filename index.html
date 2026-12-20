@@ -13177,7 +13177,12 @@ function readScoreboard(json, week, map) {
 
 function legStatus(leg, games) {
   var g = games[gkey(leg.away, leg.home)];
-  if (leg.void) return { code: 'void', g: g || null };   // voided leg: neutral, never wins or loses
+  if (leg.void) {
+    // A leg FanDuel marked "Void" on a game that ended in a tie is the same outcome as a scored
+    // push — show it identically ("TIE - VOID"). Any other void stays a plain "VOID".
+    if (g && g.state === 'post' && g.awayScore === g.homeScore) return { code: 'push', g: g };
+    return { code: 'void', g: g || null };   // voided leg: neutral, never wins or loses
+  }
   if (!g) return { code: 'unknown', g: null };
   var margin;
   if (leg.type === 'total') {
