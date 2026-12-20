@@ -151,6 +151,9 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
 .svchip b{font-size:15px}
 .svchip:hover{border-color:var(--blue)}
 .svchip.on{border-color:var(--ink);background:#eef2f7;box-shadow:0 0 0 1px var(--ink) inset}
+.svlbl{font-size:13px;color:var(--mut);align-self:center;margin-right:2px}
+.svchip.dis{opacity:.45;cursor:default}
+.svchip.dis:hover{border-color:var(--line)}
 .svhint{margin-top:9px;font-size:12px;color:var(--mut);line-height:1.5}
 .stbl{border-collapse:collapse;margin-top:6px;font-size:14px;font-variant-numeric:tabular-nums}
 .stbl th{background:#f6f8fa;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
@@ -9979,7 +9982,7 @@ function render() {
   });
   if (!nPick) { S.scenView = null; }
   var scenSet = { win: sw, undecided: so, lose: sl };
-  var effSV = (nPick && S.scenView && scenSet[S.scenView]) ? S.scenView : null;
+  var effSV = (nPick && S.scenView && scenSet[S.scenView] && scenSet[S.scenView].length) ? S.scenView : null;
   function tsum(bl, f) { return bl.reduce(function (x, b) { return x + (b[f] || 0); }, 0); }
   function stbl(bl) {
     var bs = bl.slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
@@ -9992,15 +9995,16 @@ function render() {
     return bl.length ? '<details data-sec="' + key + '"' + (S.sec[key] ? ' open' : '') + '><summary><b>' + label + ': ' + bl.length + ' bet' + (bl.length === 1 ? '' : 's') + ' · ' + usd(tsum(bl, 'payout')) + '</b></summary>' + stbl(bl) + '</details>' : '';
   }
   function svchip(key, label, color, bl) {
-    return '<button class="svchip ' + key + (effSV === key ? ' on' : '') + '" data-sv="' + key + '"><span class="svdot" style="background:' + color + '"></span>' +
+    var dis = bl.length === 0;
+    return '<button class="svchip ' + key + (effSV === key ? ' on' : '') + (dis ? ' dis' : '') + '"' + (dis ? '' : ' data-sv="' + key + '"') + '><span class="svdot" style="background:' + color + '"></span>' +
       label + ' <b>' + bl.length + '</b> · ' + usd(tsum(bl, 'payout')) + '</button>';
   }
   $('scen').innerHTML = (og.length || fg.length) ? '<div class="scbox"><div class="sch">Scenario <small>click the teams you assume win, then click a result to see those bets below</small>' + (nPick ? '<button data-pk="clear">Clear picks</button>' : '') + '</div>' +
     grpGames() +
-    (nPick ? '<div class="svrow">' + svchip('win', 'Win', 'var(--green)', sw) + svchip('undecided', 'Undecided', 'var(--amber)', so) + svchip('lose', 'Lose', 'var(--red)', sl) + '</div>' +
+    (nPick ? '<div class="svrow"><span class="svlbl">If your picks hold:</span>' + svchip('win', 'Win', 'var(--green)', sw) + svchip('undecided', 'Undecided', 'var(--amber)', so) + svchip('lose', 'Lose', 'var(--red)', sl) + '</div>' +
       '<div class="svhint">' + (effSV
-        ? 'Showing the ' + (effSV === 'win' ? 'winning' : effSV) + ' bets below — click the highlighted result again to go back to the full list.'
-        : 'Win: every remaining leg cashes under your picks. Lose: at least one leg is killed. Undecided: still needs a game you have not picked. Spread legs resolve only when a pick guarantees the cover or the loss; totals always stay undecided.')
+        ? 'Showing the ' + (effSV === 'win' ? 'winning' : effSV === 'lose' ? 'losing' : 'undecided') + ' bets below — click the highlighted result again to go back to the full list.'
+        : 'Click a result above to show those bets below. Win: every remaining leg cashes under your picks. Lose: at least one leg is killed. Undecided: still needs a game you have not picked. Spread legs resolve only when a pick guarantees the cover or the loss; totals always stay undecided.')
       + '</div>'
       : '<div class="scr mut">Nothing picked yet.</div>') + fin + '</div>' : '';
 
@@ -10080,7 +10084,7 @@ document.addEventListener('click', function (e) {
   var pk = e.target.closest('[data-pk]');
   if (pk) {
     var pv = pk.getAttribute('data-pk');
-    if (pv === 'clear') { S.pick = {}; S.scenView = null; } else { var pi = pv.lastIndexOf('~'), pg = pv.slice(0, pi), pt = pv.slice(pi + 1); if (S.pick[pg] === pt) { delete S.pick[pg]; } else { S.pick[pg] = pt; } if (Object.keys(S.pick).length && !S.scenView) { S.scenView = 'win'; } }
+    if (pv === 'clear') { S.pick = {}; S.scenView = null; } else { var pi = pv.lastIndexOf('~'), pg = pv.slice(0, pi), pt = pv.slice(pi + 1); if (S.pick[pg] === pt) { delete S.pick[pg]; } else { S.pick[pg] = pt; } }
     render(); return;
   }
   var svb = e.target.closest('[data-sv]');
