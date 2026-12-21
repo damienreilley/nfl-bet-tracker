@@ -13390,12 +13390,20 @@ function render() {
   function tsum(bl, f) { return bl.reduce(function (x, b) { return x + (b[f] || 0); }, 0); }
   var nPick = Object.keys(S.pick).length;
   if (!nPick) { S.scenView = null; }
-  // A bet "is in" a selected team when it has a leg on that team (moneyline or spread; a total is not a team pick).
-  function betInPicks(b) { return b.legs.some(function (l) { return S.pick[gkey(l.away, l.home)] === l.pick; }); }
+  // A bet matches only if it contains EVERY selected team (intersection / AND): for each picked
+  // game+team, the bet must have a leg on that exact team in that game. (A total is not a team pick.)
+  function betInPicks(b) {
+    return Object.keys(S.pick).every(function (k) {
+      return b.legs.some(function (l) { return gkey(l.away, l.home) === k && l.pick === S.pick[k]; });
+    });
+  }
   var inBets = nPick ? scope.filter(betInPicks) : [];
   var inAlive = inBets.filter(function (b) { return b.status === 'open'; }).length;
-  var pickNames = Object.keys(S.pick).map(function (k) { return nick(S.pick[k]); });
-  var teamList = pickNames.length <= 1 ? (pickNames[0] || '') : pickNames.slice(0, -1).join(', ') + ' or ' + pickNames[pickNames.length - 1];
+  var pickKeys = Object.keys(S.pick), nickCount = {};
+  pickKeys.forEach(function (k) { var nk = nick(S.pick[k]); nickCount[nk] = (nickCount[nk] || 0) + 1; });
+  // disambiguate a team picked in both weeks (e.g. "Chiefs (Wk 15)" vs "Chiefs (Wk 16)")
+  var pickNames = pickKeys.map(function (k) { var nk = nick(S.pick[k]); return nickCount[nk] > 1 && S.games[k] ? nk + ' (Wk ' + S.games[k].week + ')' : nk; });
+  var teamList = pickNames.length <= 1 ? (pickNames[0] || '') : pickNames.slice(0, -1).join(', ') + ' and ' + pickNames[pickNames.length - 1];
   // The scenario lives at the bottom of the page and is self-contained: the team picker plus, inline
   // right below it, the bets those teams are in. It does not touch the main bet list above.
   var scenResults = '';
