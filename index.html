@@ -15312,7 +15312,9 @@ function render() {
       return b.legs.some(function (l) { return gkey(l.away, l.home) === k && l.pick === S.pick[k]; });
     });
   }
-  var inBets = nPick ? scope.filter(betInPicks) : [];
+  var inAll = nPick ? scope.filter(betInPicks) : [];
+  // Scenario results honor the current Show filter (All / Alive / Dead / Won / Upcoming), same as the game box.
+  var inBets = nPick ? (S.up ? inAll.filter(allUp) : inAll.filter(visible)) : [];
   var inAlive = inBets.filter(function (b) { return b.status === 'open'; }).length;
   var pickKeys = Object.keys(S.pick), nickCount = {};
   pickKeys.forEach(function (k) { var nk = nick(S.pick[k]); nickCount[nk] = (nickCount[nk] || 0) + 1; });
@@ -15325,9 +15327,11 @@ function render() {
   if (nPick) {
     var svbl = inBets.slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
     var verb = pickNames.length === 1 ? 'is' : 'are';
+    var flab = S.up ? 'upcoming' : (S.filter === 'open' ? 'alive' : S.filter === 'lost' ? 'dead' : S.filter === 'won' ? 'won' : '');
+    var emptyMsg = (inAll.length && flab) ? ('No ' + flab + ' bets include ' + esc(teamList) + '.') : ('None of your bets include ' + esc(teamList) + '.');
     scenResults = '<div class="sec scenres"><div class="sech">' + esc(teamList) + ' ' + verb + ' in these bets' +
       '<small>' + svbl.length + ' bet' + (svbl.length === 1 ? '' : 's') + ' · ' + usd(tsum(svbl, 'payout')) + ' payout · ' + inAlive + ' still active</small></div>' +
-      (svbl.length ? '<div class="grid">' + svbl.map(cardHtml).join('') + '</div>' : '<div id="empty">None of your bets include ' + esc(teamList) + '.</div>') + '</div>';
+      (svbl.length ? '<div class="grid">' + svbl.map(cardHtml).join('') + '</div>' : '<div id="empty">' + emptyMsg + '</div>') + '</div>';
   }
   // Team buttons come first and never move; Clear picks and the results render below them, so
   // selecting a team does not shift the buttons (you can click the same team again in place).
