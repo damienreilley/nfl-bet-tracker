@@ -76,7 +76,7 @@ textarea{width:100%;height:120px;margin:6px 0;font:12px Consolas,monospace}
 #controls{font-size:12px;color:var(--mut)}
 #cards{display:block;padding:4px 12px 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;align-items:start;margin:12px 0 22px}
-details.sec>summary{font-size:18px;font-weight:700;cursor:pointer;padding:12px 0 6px;border-bottom:2px solid var(--line)}
+details.sec>summary{font-size:18px;font-weight:700;cursor:pointer;padding:12px 0 6px;border-bottom:2px solid var(--line);position:sticky;top:44px;background:var(--bg);z-index:3}
 details.sec>summary small{font-weight:400;color:var(--mut);font-size:13px;margin-left:10px}
 .card,.card.risk,.card.won,.card.lost{border:1px solid var(--line);border-radius:12px}
 .card.won{box-shadow:0 0 0 2px var(--green) inset}
@@ -160,7 +160,9 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
 .svchip.dis{opacity:.45;cursor:default}
 .svchip.dis:hover{border-color:var(--line)}
 .svhint{margin-top:9px;font-size:12px;color:var(--mut);line-height:1.5}
-.scbox>summary,.selbox>summary{cursor:pointer;outline:none;list-style:none}
+.scbox>summary,.selbox>summary{cursor:pointer;outline:none;list-style:none;position:sticky;top:44px;z-index:3}
+.scbox>summary{background:var(--bg)}
+.selbox>summary{background:#e8f2fd;border-radius:10px}
 .scbox>summary::-webkit-details-marker,.selbox>summary::-webkit-details-marker{display:none}
 .scchev{display:inline-block;transition:transform .15s;color:var(--mut);font-size:13px;margin-right:4px}
 .scbox[open]>summary .scchev,.selbox[open]>summary .scchev{transform:rotate(90deg)}
