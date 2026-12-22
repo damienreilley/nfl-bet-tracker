@@ -166,6 +166,7 @@ details.paste{margin-top:0;margin-bottom:30px;padding:0 12px}
 .scbox[open]>summary .scchev,.selbox[open]>summary .scchev{transform:rotate(90deg)}
 .scbody{margin-top:2px}
 .svtop{display:flex;justify-content:flex-end;margin:2px 0 4px}
+.scsort{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;font-size:13px;color:var(--mut)}
 .svclear{font-size:13px}
 .stbl{border-collapse:collapse;margin-top:6px;font-size:14px;font-variant-numeric:tabular-nums}
 .stbl th{background:#f6f8fa;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
@@ -15145,7 +15146,7 @@ var COLORS = {
   Seahawks:['#69BE28','#002244'], Buccaneers:['#6B6257','#FFFFFF'], Titans:['#4B92DB','#0C2340'], Commanders:['#5A1414','#FFB612']
 };
 var LS_KEY = 'nfl-wk' + CURRENT_WEEK + '-paste';
-var S = { bets: [], collapsed: 0, games: {}, haveGames: false, finalWeeks: {}, filter: 'all', sort: 'fd', dir: -1, multi: false, game: null, lastOk: null, err: null, custom: false, scenView: null };
+var S = { bets: [], collapsed: 0, games: {}, haveGames: false, finalWeeks: {}, filter: 'all', sort: 'fd', dir: -1, ssort: 'payout', sdir: -1, multi: false, game: null, lastOk: null, err: null, custom: false, scenView: null };
 S.sec = { live: true, wait: false, won: true, lost: false, sopen: false, slose: false, scen: true };
 S.pick = {};
 var LABEL = { won: 'WON', lost: 'LOST', push: 'TIE - VOID', void: 'VOID', winning: 'WINNING', losing: 'LOSING', tied: 'TIED' };
@@ -15325,13 +15326,25 @@ function render() {
   // right below it, the bets those teams are in. It does not touch the main bet list above.
   var scenResults = '';
   if (nPick) {
-    var svbl = inBets.slice().sort(function (a, b) { return (b.payout || 0) - (a.payout || 0) || (a.n - b.n); });
+    // The scenario has its own Sort control (data-ss / S.ssort / S.sdir), independent of the main list's
+    // Sort row above, so sorting the scenario does not disturb the main list and vice versa.
+    function ssv(b) {
+      var L = b.legs.length, h = b.c.won + b.c.push, w = b.c.winning;
+      return S.ssort === 'legs' ? L : S.ssort === 'hit' ? h : S.ssort === 'pct' ? h / L : S.ssort === 'prog' ? (h + w) / L :
+        S.ssort === 'payout' ? (b.payout || 0) : S.ssort === 'odds' ? (parseInt(b.odds, 10) || 0) : S.ssort === 'wager' ? (b.wager || 0) : 0;
+    }
+    var svbl = inBets.slice().sort(function (a, b) { var d = S.ssort === 'fd' ? 0 : (ssv(a) - ssv(b)) * S.sdir; return d || (a.n - b.n); });
+    var ssortRow = '<div class="scsort"><span>Sort:</span>' +
+      [['fd', 'FanDuel order'], ['legs', 'Legs'], ['hit', 'Legs hit'], ['pct', '% legs hit'], ['prog', 'Leg progress'], ['payout', 'Payout'], ['odds', 'Odds'], ['wager', 'Wager']].map(function (o) {
+        var on = S.ssort === o[0];
+        return '<button data-ss="' + o[0] + '" class="' + (on ? 'on' : '') + '" title="Click again to flip the direction">' + o[1] + (on && o[0] !== 'fd' ? (S.sdir < 0 ? ' \u25BC high to low' : ' \u25B2 low to high') : '') + '</button>';
+      }).join('') + '</div>';
     var verb = pickNames.length === 1 ? 'is' : 'are';
     var flab = S.up ? 'upcoming' : (S.filter === 'open' ? 'alive' : S.filter === 'lost' ? 'dead' : S.filter === 'won' ? 'won' : '');
     var emptyMsg = (inAll.length && flab) ? ('No ' + flab + ' bets include ' + esc(teamList) + '.') : ('None of your bets include ' + esc(teamList) + '.');
     scenResults = '<div class="sec scenres"><div class="sech">' + esc(teamList) + ' ' + verb + ' in these bets' +
       '<small>' + svbl.length + ' bet' + (svbl.length === 1 ? '' : 's') + ' · ' + usd(tsum(svbl, 'payout')) + ' payout · ' + inAlive + ' still active</small></div>' +
-      (svbl.length ? '<div class="grid">' + svbl.map(cardHtml).join('') + '</div>' : '<div id="empty">' + emptyMsg + '</div>') + '</div>';
+      (svbl.length ? ssortRow + '<div class="grid">' + svbl.map(cardHtml).join('') + '</div>' : '<div id="empty">' + emptyMsg + '</div>') + '</div>';
   }
   // Team buttons come first and never move; Clear picks and the results render below them, so
   // selecting a team does not shift the buttons (you can click the same team again in place).
@@ -15406,6 +15419,8 @@ document.addEventListener('click', function (e) {
   }
   var ubtn = e.target.closest('[data-up]');
   if (ubtn) { S.up = !S.up; if (S.up) { S.game = null; } render(); return; }
+  var ss = e.target.closest('[data-ss]');
+  if (ss) { var ssk = ss.getAttribute('data-ss'); if (S.ssort === ssk && ssk !== 'fd') { S.sdir = -S.sdir; } else { S.ssort = ssk; S.sdir = -1; } render(); return; }
   var sb = e.target.closest('[data-s]');
   if (sb) { var sk = sb.getAttribute('data-s'); if (S.sort === sk && sk !== 'fd') { S.dir = -S.dir; } else { S.sort = sk; S.dir = -1; } render(); return; }
   var f = e.target.closest('[data-f]'), g = e.target.closest('[data-g]');
