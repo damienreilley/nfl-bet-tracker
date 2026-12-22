@@ -15334,8 +15334,9 @@ function render() {
     // The scenario has its own Sort control (data-ss / S.ssort / S.sdir), independent of the main list's
     // Sort row above, so sorting the scenario does not disturb the main list and vice versa.
     function ssv(b) {
-      var L = b.legs.length, h = b.c.won + b.c.push, w = b.c.winning;
-      return S.ssort === 'legs' ? L : S.ssort === 'hit' ? h : S.ssort === 'pct' ? h / L : S.ssort === 'prog' ? (h + w) / L :
+      var L = b.legs.length, h = b.c.won + b.c.push, w = b.c.winning, hh = b.c.won + 0.5 * b.c.push;
+      // Legs hit / % legs hit: a won leg counts as 1, a tie-void leg as half, so one won leg ranks above one tie.
+      return S.ssort === 'legs' ? L : S.ssort === 'hit' ? hh : S.ssort === 'pct' ? hh / L : S.ssort === 'prog' ? (h + w) / L :
         S.ssort === 'payout' ? (b.payout || 0) : S.ssort === 'odds' ? (parseInt(b.odds, 10) || 0) : S.ssort === 'wager' ? (b.wager || 0) : 0;
     }
     var svbl = inBets.slice().sort(function (a, b) { var d = S.ssort === 'fd' ? 0 : (ssv(a) - ssv(b)) * S.sdir; return d || (a.n - b.n); });
@@ -15358,8 +15359,9 @@ function render() {
   var list = viewScope.filter(visible);
   var rank = { open: 0, won: 1, lost: 2 };
   function sv(b) {
-    var L = b.legs.length, h = b.c.won + b.c.push, w = b.c.winning;
-    return S.sort === 'legs' ? L : S.sort === 'hit' ? h : S.sort === 'pct' ? h / L : S.sort === 'prog' ? (h + w) / L :
+    var L = b.legs.length, h = b.c.won + b.c.push, w = b.c.winning, hh = b.c.won + 0.5 * b.c.push;
+    // Legs hit / % legs hit: a won leg counts as 1, a tie-void leg as half, so one won leg ranks above one tie.
+    return S.sort === 'legs' ? L : S.sort === 'hit' ? hh : S.sort === 'pct' ? hh / L : S.sort === 'prog' ? (h + w) / L :
       S.sort === 'payout' ? (b.payout || 0) : S.sort === 'odds' ? (parseInt(b.odds, 10) || 0) : S.sort === 'wager' ? (b.wager || 0) : 0;
   }
   list.sort(function (a, b) {
