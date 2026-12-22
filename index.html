@@ -26,8 +26,9 @@ button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .gm.sel{outline:3px solid var(--blue)}
 .gm small{color:var(--mut)}
 #controls{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px 0;font-size:13px}
-#controls [data-f] b,#controls [data-up] b{opacity:.65;font-weight:700;margin-left:2px}
-#controls [data-f].on b,#controls [data-up].on b{opacity:.9}
+#controls [data-f] b{opacity:.65;font-weight:700;margin-left:2px}
+#controls [data-f].on b{opacity:.9}
+.dir{display:inline-block;width:.85em;margin-left:4px;text-align:center}
 #controls label{display:flex;align-items:center;gap:5px}
 #note{padding:6px 12px 0;font-size:12px;color:var(--mut)}
 #err{margin:8px 12px 0;padding:6px 10px;background:#fdecea;border:1px solid #f1b0ab;border-radius:6px;color:#8a1c1c;display:none}
@@ -15236,13 +15237,12 @@ function render() {
   S.bets.forEach(function (b) { evalBet(b, S.games); });
   var scope = S.bets.filter(function (b) { return !S.haveGames || b.inScope || S.multi; });
   var later = S.bets.filter(function (b) { return S.haveGames && !b.inScope; }).length;
-  // A selected game (or the Upcoming toggle) narrows the whole view: the tiles, the filter-button
+  // A selected game narrows the whole view: the tiles, the filter-button
   // counts and the bet list all derive from viewScope, so every number reflects the selection.
   // The Show filter (All/Alive/Dead/Won) then applies within it and does not clear the game.
   var gsel = S.game && S.games[S.game];
   function hasG(b) { return b.legs.some(function (l) { return gkey(l.away, l.home) === S.game; }); }
-  function allUp(b) { return b.status === 'open' && b.c.upcoming === b.legs.length; }
-  var viewScope = gsel ? scope.filter(hasG) : (S.up ? scope.filter(allUp) : scope);
+  var viewScope = gsel ? scope.filter(hasG) : scope;
   var t = { open: 0, won: 0, lost: 0, risk: 0, wager: 0, alivePay: 0, wonPay: 0 };
   viewScope.forEach(function (b) {
     t[b.status]++; t.wager += b.wager || 0;
@@ -15276,14 +15276,19 @@ function render() {
       '</div><div class="gs' + (g.state === 'in' ? ' in' : '') + '">' + esc(stt) + '</div></div>';
   }).join('');
 
-  var nUp = viewScope.filter(allUp).length;
   var fb = function (v, txt, n) { return '<button data-f="' + v + '" class="' + (S.filter === v ? 'on' : '') + '">' + txt + ' <b>' + n + '</b></button>'; };
-  $('controls').innerHTML = 'Show: ' + fb('all', 'All', viewScope.length) + fb('open', 'Alive', t.open) + fb('lost', 'Dead', t.lost) + fb('won', 'Won', t.won) + '<button data-up="1" class="' + (S.up ? 'on' : '') + '">Upcoming <b>' + nUp + '</b></button>' +
+  // Sort buttons reserve a fixed-width arrow slot so a button never changes width when it becomes
+  // active — the row doesn't reflow and you can click the same spot again to flip the direction.
+  var sbtn = function (k, txt, sortKey, dir, pre) {
+    var on = sortKey === k;
+    var ttl = k === 'fd' ? 'Original FanDuel order' : (on ? (dir < 0 ? 'Sorted high to low — click to flip' : 'Sorted low to high — click to flip') : 'Sort by ' + txt.toLowerCase());
+    var arrow = k === 'fd' ? '' : '<span class="dir">' + (on ? (dir < 0 ? '\u25BC' : '\u25B2') : '') + '</span>';
+    return '<button data-' + pre + '="' + k + '" class="' + (on ? 'on' : '') + '" title="' + ttl + '">' + txt + arrow + '</button>';
+  };
+  var SORTS = [['fd', 'FanDuel order'], ['legs', 'Legs'], ['hit', 'Legs hit'], ['pct', '% legs hit'], ['prog', 'Leg progress'], ['payout', 'Payout'], ['odds', 'Odds'], ['wager', 'Wager']];
+  $('controls').innerHTML = 'Show: ' + fb('all', 'All', viewScope.length) + fb('open', 'Alive', t.open) + fb('lost', 'Dead', t.lost) + fb('won', 'Won', t.won) +
     '<span class="brk"></span><span>Sort:</span>' +
-    [['fd', 'FanDuel order'], ['legs', 'Legs'], ['hit', 'Legs hit'], ['pct', '% legs hit'], ['prog', 'Leg progress'], ['payout', 'Payout'], ['odds', 'Odds'], ['wager', 'Wager']].map(function (o) {
-      var on = S.sort === o[0];
-      return '<button data-s="' + o[0] + '" class="' + (on ? 'on' : '') + '" title="Click again to flip the direction">' + o[1] + (on && o[0] !== 'fd' ? (S.dir < 0 ? ' ▼ high to low' : ' ▲ low to high') : '') + '</button>';
-    }).join('') + '<span class="brk"></span>' +
+    SORTS.map(function (o) { return sbtn(o[0], o[1], S.sort, S.dir, 's'); }).join('') + '<span class="brk"></span>' +
     '';
 
   $('note').textContent = (later ? later + ' bet' + (later === 1 ? '' : 's') + ' left out: no Week ' + CURRENT_WEEK + ' or Week ' + (CURRENT_WEEK + 1) + ' leg. ' : '') +
@@ -15314,8 +15319,8 @@ function render() {
     });
   }
   var inAll = nPick ? scope.filter(betInPicks) : [];
-  // Scenario results honor the current Show filter (All / Alive / Dead / Won / Upcoming), same as the game box.
-  var inBets = nPick ? (S.up ? inAll.filter(allUp) : inAll.filter(visible)) : [];
+  // Scenario results honor the current Show filter (All / Alive / Dead / Won), same as the game box.
+  var inBets = nPick ? inAll.filter(visible) : [];
   var inAlive = inBets.filter(function (b) { return b.status === 'open'; }).length;
   var pickKeys = Object.keys(S.pick), nickCount = {};
   pickKeys.forEach(function (k) { var nk = nick(S.pick[k]); nickCount[nk] = (nickCount[nk] || 0) + 1; });
@@ -15335,12 +15340,9 @@ function render() {
     }
     var svbl = inBets.slice().sort(function (a, b) { var d = S.ssort === 'fd' ? 0 : (ssv(a) - ssv(b)) * S.sdir; return d || (a.n - b.n); });
     var ssortRow = '<div class="scsort"><span>Sort:</span>' +
-      [['fd', 'FanDuel order'], ['legs', 'Legs'], ['hit', 'Legs hit'], ['pct', '% legs hit'], ['prog', 'Leg progress'], ['payout', 'Payout'], ['odds', 'Odds'], ['wager', 'Wager']].map(function (o) {
-        var on = S.ssort === o[0];
-        return '<button data-ss="' + o[0] + '" class="' + (on ? 'on' : '') + '" title="Click again to flip the direction">' + o[1] + (on && o[0] !== 'fd' ? (S.sdir < 0 ? ' \u25BC high to low' : ' \u25B2 low to high') : '') + '</button>';
-      }).join('') + '</div>';
+      SORTS.map(function (o) { return sbtn(o[0], o[1], S.ssort, S.sdir, 'ss'); }).join('') + '</div>';
     var verb = pickNames.length === 1 ? 'is' : 'are';
-    var flab = S.up ? 'upcoming' : (S.filter === 'open' ? 'alive' : S.filter === 'lost' ? 'dead' : S.filter === 'won' ? 'won' : '');
+    var flab = S.filter === 'open' ? 'alive' : S.filter === 'lost' ? 'dead' : S.filter === 'won' ? 'won' : '';
     var emptyMsg = (inAll.length && flab) ? ('No ' + flab + ' bets include ' + esc(teamList) + '.') : ('None of your bets include ' + esc(teamList) + '.');
     scenResults = '<div class="sec scenres"><div class="sech">' + esc(teamList) + ' ' + verb + ' in these bets' +
       '<small>' + svbl.length + ' bet' + (svbl.length === 1 ? '' : 's') + ' · ' + usd(tsum(svbl, 'payout')) + ' payout · ' + inAlive + ' still active</small></div>' +
@@ -15364,7 +15366,7 @@ function render() {
     var d = S.sort === 'fd' ? 0 : (sv(a) - sv(b)) * S.dir;
     return d || (a.n - b.n);
   });
-  // list is already narrowed to the selection (viewScope) and the Show filter; the game/upcoming box
+  // list is already narrowed to the selection (viewScope) and the Show filter; the game box
   // below is a collapsible section that shows it, so there is no separate remainder list to confuse.
   var top = '';
   function pickOf(b) { var p = ''; b.legs.forEach(function (l) { if (gkey(l.away, l.home) === S.game) p = l.pick; }); return p; }
@@ -15378,14 +15380,6 @@ function render() {
       esc(nick(gsel.away)) + ' @ ' + esc(nick(gsel.home)) + ': ' + gb.length + ' bet' + (gb.length === 1 ? '' : 's') + ' · ' + usd(gpay) + ' payout' + (openG ? '' : ' · click to open') + '</summary>' +
       '<div class="svtop"><button data-g="' + esc(S.game) + '">Clear</button></div>' +
       (gb.length ? '<div class="grid">' + gb.map(cardHtml).join('') + '</div>' : '<div id="empty">No bets for this game in the current filter.</div>') + '</details>';
-    list = [];
-  } else if (S.up) {
-    var ub = list;
-    var openU = ('up' in S.sec) ? S.sec.up : true;
-    var upay = ub.reduce(function (x, b) { return x + (b.payout || 0); }, 0);
-    top = '<details class="selbox sec" data-sec="up"' + (openU ? ' open' : '') + '><summary class="selh"><span class="scchev">&#9656;</span>Upcoming: ' + ub.length + ' bet' + (ub.length === 1 ? '' : 's') + ' where none of the games has started' + (openU ? '' : ' · click to open') + '</summary>' +
-      '<div class="svtop"><button data-up="1">Clear</button></div>' +
-      '<div class="subh"><small style="margin-left:0">' + usd(upay) + ' payout</small></div><div class="grid">' + ub.map(cardHtml).join('') + '</div></details>';
     list = [];
   }
   var body = '';
@@ -15417,15 +15411,13 @@ document.addEventListener('click', function (e) {
     else { var pi = pv.lastIndexOf('~'), pg = pv.slice(0, pi), pt = pv.slice(pi + 1); if (S.pick[pg] === pt) { delete S.pick[pg]; } else { S.pick[pg] = pt; } }
     render(); return;
   }
-  var ubtn = e.target.closest('[data-up]');
-  if (ubtn) { S.up = !S.up; if (S.up) { S.game = null; } render(); return; }
   var ss = e.target.closest('[data-ss]');
   if (ss) { var ssk = ss.getAttribute('data-ss'); if (S.ssort === ssk && ssk !== 'fd') { S.sdir = -S.sdir; } else { S.ssort = ssk; S.sdir = -1; } render(); return; }
   var sb = e.target.closest('[data-s]');
   if (sb) { var sk = sb.getAttribute('data-s'); if (S.sort === sk && sk !== 'fd') { S.dir = -S.dir; } else { S.sort = sk; S.dir = -1; } render(); return; }
   var f = e.target.closest('[data-f]'), g = e.target.closest('[data-g]');
   if (f) { S.filter = f.getAttribute('data-f'); render(); }   // Show filter applies within the current selection; it does not clear a selected game
-  else if (g) { var k = g.getAttribute('data-g'); S.game = S.game === k ? null : k; if (S.game) { S.up = false; S.sec.game = true; } render(); }
+  else if (g) { var k = g.getAttribute('data-g'); S.game = S.game === k ? null : k; if (S.game) { S.sec.game = true; } render(); }
 });
 document.addEventListener('change', function (e) {
   if (e.target.id === 'sort') { S.sort = e.target.value; render(); }
